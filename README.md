@@ -10,6 +10,7 @@ Sistema completo de **clientes, pedidos e estoque** para pequenos negócios, em 
 - Faturamento do mês, pedidos do mês, pedidos pendentes e total de clientes
 - **Relatório de vendas** por período (Hoje, Últimos 7 dias, Este mês, Mês anterior), considerando os pedidos **entregues**: faturamento, nº de pedidos, ticket médio, produtos mais vendidos (top 5) e vendas por forma de pagamento, com gráficos de barras
 - Últimos pedidos e alerta de produtos em estoque baixo
+- **Exportação**: CSV das vendas do período selecionado, CSV de clientes (separador `;`, valores em formato brasileiro, abre no Excel/Sheets) e impressão do resumo do período
 
 ### Clientes
 - Cadastro, edição, exclusão e busca por nome ou telefone
@@ -21,6 +22,7 @@ Sistema completo de **clientes, pedidos e estoque** para pequenos negócios, em 
 - Status: Pendente → Em andamento → Entregue (ou Cancelado/Reabrir)
 - **Baixa automática no estoque ao entregar** e devolução ao reabrir/cancelar um pedido entregue
 - Filtro por status
+- **Comprovante imprimível** em cada pedido (cliente, descrição dos itens, desconto, frete, total, pagamento, status e data), em formato limpo para A4 ou impressora térmica
 
 ### Estoque
 - Cadastro de produtos com preço, quantidade e estoque mínimo
@@ -30,6 +32,7 @@ Sistema completo de **clientes, pedidos e estoque** para pequenos negócios, em 
 - Tela de senha validada no Apps Script (a senha fica nas Propriedades do Script, nunca no código)
 - **Modo demonstração**: enquanto a URL do Apps Script não é configurada, o sistema abre com dados de exemplo salvos no navegador — ideal para apresentar a possíveis clientes
 - PWA instalável, responsivo e com funcionamento offline da interface
+- **Visual profissional MRL Marques**: animação de entrada, ícones próprios dourados, tela de senha elaborada, avisos toast de sucesso/erro e botão flutuante "+" de ação rápida no celular
 
 ## Arquitetura
 

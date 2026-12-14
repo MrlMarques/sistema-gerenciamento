@@ -109,19 +109,112 @@ a.btn{display:inline-block;text-align:center;text-decoration:none}
   dialog{width:96vw;padding:18px}
   .toast{width:calc(100vw - 32px);text-align:center}
 }
+
+/* Ícones SVG próprios */
+.icone{width:18px;height:18px;flex:none;vertical-align:-3px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.btn .icone{width:17px;height:17px}
+nav.abas button{display:inline-flex;align-items:center;justify-content:center;gap:7px}
+nav.abas button .icone{color:var(--amarelo)}nav.abas button.ativa .icone{color:#111}
+h3 .icone{color:var(--amarelo);margin-right:4px}
+/* Animação de entrada */
+#splash{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:radial-gradient(700px 420px at 50% 35%,rgba(245,166,0,.22),transparent),#050507;animation:splash-sair .45s ease 1.75s forwards}
+#splash .splash-miolo{text-align:center;padding:24px;animation:splash-entrar .8s cubic-bezier(.2,.9,.25,1.15) both}
+#splash .logo{width:118px;height:118px;font-size:34px;margin:0 auto;box-shadow:0 0 0 8px rgba(245,166,0,.08),0 0 55px rgba(245,166,0,.35)}
+#splash h2{margin:18px 0 4px;font-size:28px;letter-spacing:.02em}#splash h2 span{color:var(--amarelo)}
+#splash p{margin:0;color:var(--muted);font-size:14px;letter-spacing:.14em;text-transform:uppercase}
+#splash .linha-dourada{height:3px;width:0;margin:18px auto 0;border-radius:99px;background:linear-gradient(90deg,transparent,var(--amarelo),transparent);animation:linha-abrir .9s ease .35s forwards}
+@keyframes splash-entrar{from{opacity:0;transform:translateY(26px) scale(.92)}to{opacity:1;transform:none}}
+@keyframes linha-abrir{to{width:min(280px,70vw)}}
+@keyframes splash-sair{to{opacity:0;visibility:hidden;pointer-events:none}}
+@media(prefers-reduced-motion:reduce){#splash{display:none}}
+/* Tela de senha elaborada */
+#tela-senha{background:radial-gradient(800px 480px at 50% -5%,rgba(245,166,0,.2),transparent)}
+.caixa-senha{position:relative;overflow:hidden;background:linear-gradient(180deg,#17171f,#101016);box-shadow:0 24px 70px rgba(0,0,0,.65),0 0 45px rgba(245,166,0,.12)}
+.caixa-senha::before{content:"";position:absolute;inset:0 0 auto;height:5px;background:linear-gradient(90deg,var(--amarelo),var(--dourado),var(--amarelo))}
+.caixa-senha .logo{box-shadow:0 0 0 7px rgba(245,166,0,.09),0 0 38px rgba(245,166,0,.3)}
+.caixa-senha h1{font-size:27px}.caixa-senha .sub{margin:7px 0 18px;line-height:1.55}
+.caixa-senha .selo{color:var(--dourado);font-size:12px;font-weight:800;letter-spacing:.16em;text-transform:uppercase}
+#btn-entrar{padding:14px;font-size:16px}
+.rodape-senha{margin-top:18px;color:var(--muted);font-size:12px}
+/* Toasts */
+.toast{display:flex;align-items:center;gap:10px;max-width:min(520px,calc(100vw - 32px));animation:toast-entrar .25s ease both}
+.toast::before{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;flex:none;font-weight:900;background:rgba(34,197,94,.2);color:#86efac;content:"✓"}
+.toast.erro{border-color:var(--vermelho)}.toast.erro::before{background:rgba(239,68,68,.2);color:#fca5a5;content:"!"}
+.toast.aviso::before{background:rgba(245,166,0,.2);color:var(--dourado);content:"!"}
+@keyframes toast-entrar{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translate(-50%,0)}}
+/* Exportação e FAB */
+.acoes-relatorio{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+#btn-flutuante{display:none}
+@media(max-width:640px){
+  main{padding-bottom:104px}footer{padding-bottom:104px}
+  nav.abas button{flex-direction:column;gap:3px;font-size:12px;padding:9px 2px}
+  nav.abas button .icone{width:20px;height:20px}
+  #btn-flutuante{display:grid;place-items:center;position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:40;width:62px;height:62px;border:0;border-radius:50%;background:linear-gradient(135deg,var(--dourado),var(--amarelo));color:#111;box-shadow:0 14px 34px rgba(0,0,0,.55),0 0 24px rgba(245,166,0,.35);cursor:pointer}
+  #btn-flutuante .icone{width:30px;height:30px}
+  .acoes-relatorio .btn{flex:1 1 42%}
+  .toast{bottom:calc(92px + env(safe-area-inset-bottom))}
+}
+/* Comprovante / impressão */
+#area-impressao{display:none}
+@media print{
+  @page{margin:12mm}
+  body{background:#fff!important;color:#111}
+  body>*{display:none!important}
+  #area-impressao{display:block!important;width:100%;max-width:80mm;margin:0 auto;color:#111;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.45}
+  #area-impressao .comp-cabecalho{text-align:center;border-bottom:2px solid #111;padding-bottom:10px;margin-bottom:12px}
+  #area-impressao .comp-logo{display:grid;place-items:center;width:54px;height:54px;margin:0 auto 6px;border:2px solid #111;border-radius:50%;font-weight:900}
+  #area-impressao h1{font-size:19px;color:#111}#area-impressao h2{font-size:15px;margin:14px 0 6px}
+  #area-impressao p{margin:3px 0;overflow-wrap:anywhere}
+  #area-impressao table{display:table;width:100%;border-collapse:collapse}
+  #area-impressao tr{display:table-row;background:none;border:0}
+  #area-impressao th,#area-impressao td{display:table-cell;border-bottom:1px solid #bbb;padding:6px 3px;color:#111;font-size:11px}
+  #area-impressao td::before{display:none}
+  #area-impressao .num{text-align:right;white-space:nowrap}
+  #area-impressao .comp-totais{margin-top:10px;border-top:2px solid #111;padding-top:8px}
+  #area-impressao .comp-linha{display:flex;justify-content:space-between;gap:16px}
+  #area-impressao .comp-total{font-size:17px;font-weight:900;margin-top:6px}
+  #area-impressao .comp-rodape{text-align:center;margin-top:18px;border-top:1px dashed #777;padding-top:10px;color:#333}
+}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-painel" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></symbol>
+<symbol id="i-clientes" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c.7-3.2 3-5 6-5s5.3 1.8 6 5M16 5.2a3.5 3.5 0 0 1 0 6.1M18.5 15.4c1.4.8 2.3 2.3 2.7 4.6"/></symbol>
+<symbol id="i-pedidos" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12l1 4H5L6 3Z"/><path d="M5 7v13h14V7M9 11h6M9 15h4"/></symbol>
+<symbol id="i-estoque" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 8 9 5 9-5v8l-9 5-9-5V8ZM12 13v8"/></symbol>
+<symbol id="i-mais" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-editar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M14.5 4.5 19.5 9.5 9 20H4v-5L14.5 4.5Z"/><path d="m12.5 6.5 5 5"/></symbol>
+<symbol id="i-excluir" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"/></symbol>
+<symbol id="i-whatsapp" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.2-4.7-4.1-4.9-4.3-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.4 1.8 2.2 1.2 1.1 2.3 1.5 2.6 1.6.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.3Z"/></symbol>
+<symbol id="i-entrada" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11m0 0 4-4m-4 4-4-4M4 17v3h16v-3"/></symbol>
+<symbol id="i-saida" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 14V3m0 0 4 4m-4-4L8 7M4 17v3h16v-3"/></symbol>
+<symbol id="i-atualizar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 3v5h-5"/></symbol>
+<symbol id="i-sair" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/></symbol>
+<symbol id="i-imprimir" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M7 8V3h10v5M7 17H4V8h16v9h-3M7 14h10v7H7v-7Z"/></symbol>
+<symbol id="i-baixar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 21h16"/></symbol>
+<symbol id="i-cadeado" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 15v2"/></symbol>
+<symbol id="i-historico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12.5 5 5L20 6.5"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+<symbol id="i-iniciar" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5-13-7.5Z"/></symbol>
+<symbol id="i-alerta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2.5 20h19L12 3ZM12 10v4M12 17.5v.1"/></symbol>
+<symbol id="i-relatorio" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></symbol>
+</defs></svg>
+<div id="splash" aria-hidden="true"><div class="splash-miolo"><div class="logo">MRL</div><h2>MRL <span>Marques</span></h2><p>Sistema de Gerenciamento</p><div class="linha-dourada"></div></div></div>
 <section id="tela-senha">
   <div class="caixa-senha">
     <div class="logo">MRL</div>
+    <div class="selo">Acesso restrito</div>
     <h1>MRL <span>Marques</span></h1>
-    <p class="sub">Sistema de Gerenciamento<br>Clientes · Pedidos · Estoque</p>
+    <p class="sub"><strong>Sistema de Gerenciamento</strong><br>Clientes · Pedidos · Estoque</p>
     <div id="aviso-demo-senha" class="aviso-demo escondido">Modo demonstração: entre com qualquer senha para testar.</div>
     <label for="senha" style="text-align:left">Senha de acesso</label>
     <input id="senha" type="password" autocomplete="current-password" placeholder="Digite a senha">
     <p id="erro-senha" style="color:var(--vermelho);min-height:20px"></p>
-    <button class="btn" id="btn-entrar" style="width:100%">Entrar</button>
+    <button class="btn" id="btn-entrar" style="width:100%"><svg class="icone" aria-hidden="true"><use href="#i-cadeado"></use></svg> Entrar no sistema</button>
+    <div class="rodape-senha">Desenvolvido por MRL Marques · WhatsApp (12) 99142-1077</div>
   </div>
 </section>
 
@@ -130,54 +223,62 @@ a.btn{display:inline-block;text-align:center;text-decoration:none}
   <div class="logo">MRL</div>
   <div><h1>Sistema de <span>Gerenciamento</span></h1><div class="sub">Clientes · Pedidos · Estoque — MRL Marques</div></div>
   <div class="espaco"></div>
-  <button class="btn sec pequeno" id="btn-atualizar">Atualizar</button>
-  <button class="btn sec pequeno" id="btn-sair">Sair</button>
+  <button class="btn sec pequeno" id="btn-atualizar"><svg class="icone" aria-hidden="true"><use href="#i-atualizar"></use></svg> Atualizar</button>
+  <button class="btn sec pequeno" id="btn-sair"><svg class="icone" aria-hidden="true"><use href="#i-sair"></use></svg> Sair</button>
 </header>
 <main>
   <div id="aviso-demo" class="aviso-demo escondido">Modo demonstração com dados de exemplo. Configure a URL do Apps Script em js/app.js para ligar na planilha real.</div>
   <nav class="abas">
-    <button data-aba="painel" class="ativa">Painel</button>
-    <button data-aba="clientes">Clientes</button>
-    <button data-aba="pedidos">Pedidos</button>
-    <button data-aba="estoque">Estoque</button>
+    <button data-aba="painel" class="ativa"><svg class="icone" aria-hidden="true"><use href="#i-painel"></use></svg><span>Painel</span></button>
+    <button data-aba="clientes"><svg class="icone" aria-hidden="true"><use href="#i-clientes"></use></svg><span>Clientes</span></button>
+    <button data-aba="pedidos"><svg class="icone" aria-hidden="true"><use href="#i-pedidos"></use></svg><span>Pedidos</span></button>
+    <button data-aba="estoque"><svg class="icone" aria-hidden="true"><use href="#i-estoque"></use></svg><span>Estoque</span></button>
   </nav>
 
   <section id="aba-painel">
     <div class="grid" id="indicadores"></div>
     <div class="card" style="margin-top:16px">
-      <h3>📊 Relatório de vendas <small style="text-transform:none;letter-spacing:0">(pedidos entregues)</small></h3>
+      <h3><svg class="icone" aria-hidden="true"><use href="#i-relatorio"></use></svg> Relatório de vendas <small style="text-transform:none;letter-spacing:0">(pedidos entregues)</small></h3>
       <div class="periodos" id="relatorio-periodos">
         <button type="button" data-periodo="hoje">Hoje</button>
         <button type="button" data-periodo="7dias">Últimos 7 dias</button>
         <button type="button" data-periodo="mes" class="ativa">Este mês</button>
         <button type="button" data-periodo="mes-anterior">Mês anterior</button>
       </div>
+      <div class="acoes-relatorio">
+        <button type="button" class="btn sec pequeno" id="btn-exportar-vendas"><svg class="icone" aria-hidden="true"><use href="#i-baixar"></use></svg> CSV das vendas</button>
+        <button type="button" class="btn sec pequeno" id="btn-exportar-clientes"><svg class="icone" aria-hidden="true"><use href="#i-baixar"></use></svg> CSV de clientes</button>
+        <button type="button" class="btn sec pequeno" id="btn-imprimir-resumo"><svg class="icone" aria-hidden="true"><use href="#i-imprimir"></use></svg> Imprimir resumo</button>
+      </div>
       <div id="relatorio-vendas"></div>
     </div>
     <div class="card" style="margin-top:16px"><h3>Últimos pedidos</h3><div id="ultimos-pedidos"></div></div>
-    <div class="card alerta" style="margin-top:16px"><h3>⚠ Estoque baixo</h3><div id="estoque-baixo"></div></div>
+    <div class="card alerta" style="margin-top:16px"><h3><svg class="icone" aria-hidden="true"><use href="#i-alerta"></use></svg> Estoque baixo</h3><div id="estoque-baixo"></div></div>
   </section>
 
   <section id="aba-clientes" class="escondido">
-    <div class="linha"><input id="busca-cliente" placeholder="Buscar cliente pelo nome ou telefone..." style="max-width:420px"><div class="espaco"></div><button class="btn" id="btn-novo-cliente">+ Novo cliente</button></div>
+    <div class="linha"><input id="busca-cliente" placeholder="Buscar cliente pelo nome ou telefone..." style="max-width:420px"><div class="espaco"></div><button class="btn" id="btn-novo-cliente"><svg class="icone" aria-hidden="true"><use href="#i-mais"></use></svg> Novo cliente</button></div>
     <div class="card" style="margin-top:14px;overflow-x:auto"><div id="lista-clientes"></div></div>
   </section>
 
   <section id="aba-pedidos" class="escondido">
     <div class="linha">
       <select id="filtro-status" style="max-width:240px"><option value="">Todos os status</option><option>Pendente</option><option>Em andamento</option><option>Entregue</option><option>Cancelado</option></select>
-      <div class="espaco"></div><button class="btn" id="btn-novo-pedido">+ Novo pedido</button>
+      <div class="espaco"></div><button class="btn" id="btn-novo-pedido"><svg class="icone" aria-hidden="true"><use href="#i-mais"></use></svg> Novo pedido</button>
     </div>
     <div class="card" style="margin-top:14px;overflow-x:auto"><div id="lista-pedidos"></div></div>
   </section>
 
   <section id="aba-estoque" class="escondido">
-    <div class="linha"><input id="busca-produto" placeholder="Buscar produto..." style="max-width:420px"><div class="espaco"></div><button class="btn" id="btn-novo-produto">+ Novo produto</button></div>
+    <div class="linha"><input id="busca-produto" placeholder="Buscar produto..." style="max-width:420px"><div class="espaco"></div><button class="btn" id="btn-novo-produto"><svg class="icone" aria-hidden="true"><use href="#i-mais"></use></svg> Novo produto</button></div>
     <div class="card" style="margin-top:14px;overflow-x:auto"><div id="lista-produtos"></div></div>
   </section>
 </main>
 <footer>Sistema desenvolvido por <strong>MRL Marques</strong> · <a href="https://wa.me/5512991421077" target="_blank" rel="noopener">WhatsApp (12) 99142-1077</a></footer>
+<button type="button" id="btn-flutuante" aria-label="Novo pedido" title="Novo pedido"><svg class="icone" aria-hidden="true"><use href="#i-mais"></use></svg></button>
 </div>
+
+<section id="area-impressao" aria-hidden="true"></section>
 
 <dialog id="dlg-cliente"><form method="dialog" id="form-cliente">
   <h2 id="titulo-cliente">Novo cliente</h2><input type="hidden" id="c-id">
@@ -186,7 +287,7 @@ a.btn{display:inline-block;text-align:center;text-decoration:none}
   <div><label>E-mail</label><input id="c-email" type="email"></div></div>
   <label>Endereço</label><input id="c-endereco">
   <label>Observações</label><textarea id="c-obs" rows="2"></textarea>
-  <div class="linha" style="margin-top:18px"><button type="button" class="btn sec" data-fechar="dlg-cliente">Cancelar</button><div class="espaco"></div><button class="btn" id="btn-salvar-cliente" value="salvar">Salvar cliente</button></div>
+  <div class="linha" style="margin-top:18px"><button type="button" class="btn sec" data-fechar="dlg-cliente">Cancelar</button><div class="espaco"></div><button class="btn" id="btn-salvar-cliente" value="salvar"><svg class="icone" aria-hidden="true"><use href="#i-check"></use></svg> Salvar cliente</button></div>
 </form></dialog>
 
 <dialog id="dlg-produto"><form method="dialog" id="form-produto">
@@ -197,14 +298,14 @@ a.btn{display:inline-block;text-align:center;text-decoration:none}
     <div><label>Quantidade em estoque</label><input id="p-qtd" type="number" step="1" min="0" value="0"></div>
     <div><label>Estoque mínimo (alerta)</label><input id="p-min" type="number" step="1" min="0" value="5"></div>
   </div>
-  <div class="linha" style="margin-top:18px"><button type="button" class="btn sec" data-fechar="dlg-produto">Cancelar</button><div class="espaco"></div><button class="btn" id="btn-salvar-produto" value="salvar">Salvar produto</button></div>
+  <div class="linha" style="margin-top:18px"><button type="button" class="btn sec" data-fechar="dlg-produto">Cancelar</button><div class="espaco"></div><button class="btn" id="btn-salvar-produto" value="salvar"><svg class="icone" aria-hidden="true"><use href="#i-check"></use></svg> Salvar produto</button></div>
 </form></dialog>
 
 <dialog id="dlg-pedido"><form method="dialog" id="form-pedido">
   <h2>Novo pedido</h2>
   <label>Cliente *</label><select id="ped-cliente" required></select>
   <label>Itens do pedido — busque o produto pelo nome</label><div id="ped-itens"></div>
-  <button type="button" class="btn sec pequeno" id="btn-add-item" style="margin-top:10px">+ Adicionar item</button>
+  <button type="button" class="btn sec pequeno" id="btn-add-item" style="margin-top:10px"><svg class="icone" aria-hidden="true"><use href="#i-mais"></use></svg> Adicionar item</button>
   <div class="form-grid">
     <div><label>Forma de pagamento</label><select id="ped-pagamento"><option>Pix</option><option>Cartão de crédito</option><option>Cartão de débito</option><option>Dinheiro</option><option>Boleto</option></select></div>
     <div><label>Status inicial</label><select id="ped-status"><option>Pendente</option><option>Em andamento</option><option>Entregue</option></select></div>
@@ -219,12 +320,12 @@ a.btn{display:inline-block;text-align:center;text-decoration:none}
     <div class="linha"><span>Frete</span><span id="ped-frete-valor">+ R$ 0,00</span></div>
     <div class="linha" style="font-size:20px;margin-top:8px"><span>Total</span><strong id="ped-total">R$ 0,00</strong></div>
   </div>
-  <div class="linha"><button type="button" class="btn sec" data-fechar="dlg-pedido">Cancelar</button><div class="espaco"></div><button class="btn" id="btn-salvar-pedido" value="salvar">Criar pedido</button></div>
+  <div class="linha"><button type="button" class="btn sec" data-fechar="dlg-pedido">Cancelar</button><div class="espaco"></div><button class="btn" id="btn-salvar-pedido" value="salvar"><svg class="icone" aria-hidden="true"><use href="#i-check"></use></svg> Criar pedido</button></div>
 </form></dialog>
 
 <dialog id="dlg-historico"><h2 id="hist-titulo">Histórico</h2><div id="hist-conteudo"></div>
 <div class="linha" style="margin-top:16px"><div class="espaco"></div><button type="button" class="btn sec" data-fechar="dlg-historico">Fechar</button></div></dialog>
 
-<script src="js/app.js?v=7"></script>
+<script src="js/app.js?v=8"></script>
 </body>
 </html>
