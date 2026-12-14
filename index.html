@@ -152,7 +152,7 @@ a.btn{display:inline-block;text-align:center;text-decoration:none}
 <dialog id="dlg-cliente"><form method="dialog" id="form-cliente">
   <h2 id="titulo-cliente">Novo cliente</h2><input type="hidden" id="c-id">
   <label>Nome *</label><input id="c-nome" required>
-  <div class="form-grid"><div><label>Telefone / WhatsApp</label><input id="c-telefone" inputmode="tel" placeholder="(12) 99999-9999"></div>
+  <div class="form-grid"><div><label>Telefone / WhatsApp</label><input id="c-telefone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="15" placeholder="(12) 99999-9999"></div>
   <div><label>E-mail</label><input id="c-email" type="email"></div></div>
   <label>Endereço</label><input id="c-endereco">
   <label>Observações</label><textarea id="c-obs" rows="2"></textarea>
@@ -186,6 +186,6 @@ a.btn{display:inline-block;text-align:center;text-decoration:none}
 <dialog id="dlg-historico"><h2 id="hist-titulo">Histórico</h2><div id="hist-conteudo"></div>
 <div class="linha" style="margin-top:16px"><div class="espaco"></div><button type="button" class="btn sec" data-fechar="dlg-historico">Fechar</button></div></dialog>
 
-<script src="js/app.js?v=4"></script>
+<script src="js/app.js?v=5"></script>
 </body>
 </html>

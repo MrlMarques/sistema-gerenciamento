@@ -126,7 +126,7 @@ function renderClientes() {
     ? '<table><tr><th>Nome</th><th>Telefone</th><th>E-mail</th><th>Pedidos</th><th>Ações</th></tr>' + lista.map((c) => {
         const qtd = dados.pedidos.filter((p) => p.clienteId === c.id).length;
         const tel = String(c.telefone || '').replace(/\D/g, '');
-        return '<tr><td data-label="Nome"><strong>' + esc(c.nome) + '</strong></td><td data-label="Telefone">' + esc(c.telefone || '-') + '</td><td data-label="E-mail">' + esc(c.email || '-') + '</td><td data-label="Pedidos">' + qtd + '</td>' +
+        return '<tr><td data-label="Nome"><strong>' + esc(c.nome) + '</strong></td><td data-label="Telefone">' + esc(c.telefone ? formatarTelefone(c.telefone) : '-') + '</td><td data-label="E-mail">' + esc(c.email || '-') + '</td><td data-label="Pedidos">' + qtd + '</td>' +
           '<td data-label="Ações" class="celula-acoes"><div class="linha acoes">' +
           (tel ? '<a class="btn sec pequeno" target="_blank" rel="noopener" href="https://wa.me/55' + tel + '">WhatsApp</a>' : '') +
           '<button class="btn sec pequeno" data-historico="' + c.id + '">Histórico</button>' +
@@ -202,17 +202,28 @@ async function mudarStatus(pedidoId, novoStatus) {
   }, novoStatus === 'Entregue' ? 'Pedido entregue e estoque atualizado!' : 'Status atualizado.');
 }
 
+// Máscara de telefone igual à do PWA do salão: (DD) 9XXXX-XXXX
+function formatarTelefone(valor) {
+  let d = String(valor || '').replace(/\D/g, '');
+  if (d.length > 11 && d.startsWith('55')) d = d.slice(2);
+  d = d.slice(0, 11);
+  if (d.length <= 2) return d ? '(' + d : '';
+  if (d.length <= 6) return '(' + d.slice(0, 2) + ') ' + d.slice(2);
+  if (d.length <= 10) return '(' + d.slice(0, 2) + ') ' + d.slice(2, 6) + '-' + d.slice(6);
+  return '(' + d.slice(0, 2) + ') ' + d.slice(2, 7) + '-' + d.slice(7);
+}
+
 // ---------- Formulários ----------
 function abrirCliente(c) {
   $('titulo-cliente').textContent = c ? 'Editar cliente' : 'Novo cliente';
   $('c-id').value = c ? c.id : ''; $('c-nome').value = c ? c.nome : '';
-  $('c-telefone').value = c ? (c.telefone || '') : ''; $('c-email').value = c ? (c.email || '') : '';
+  $('c-telefone').value = c ? formatarTelefone(c.telefone) : ''; $('c-email').value = c ? (c.email || '') : '';
   $('c-endereco').value = c ? (c.endereco || '') : ''; $('c-obs').value = c ? (c.observacoes || '') : '';
   $('dlg-cliente').showModal();
 }
 async function salvarCliente(ev) {
   ev.preventDefault();
-  const cliente = { id: $('c-id').value || uid(), nome: $('c-nome').value.trim(), telefone: $('c-telefone').value.trim(), email: $('c-email').value.trim(), endereco: $('c-endereco').value.trim(), observacoes: $('c-obs').value.trim() };
+  const cliente = { id: $('c-id').value || uid(), nome: $('c-nome').value.trim(), telefone: formatarTelefone($('c-telefone').value), email: $('c-email').value.trim(), endereco: $('c-endereco').value.trim(), observacoes: $('c-obs').value.trim() };
   if (!cliente.nome) return;
   const ok = await executar({ acao: 'salvarCliente', cliente }, () => {
     const i = dados.clientes.findIndex((c) => c.id === cliente.id);
@@ -320,6 +331,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) d.close();
     });
   });
+  $('c-telefone').addEventListener('input', (e) => { e.target.value = formatarTelefone(e.target.value); });
   $('form-cliente').addEventListener('submit', salvarCliente);
   $('form-produto').addEventListener('submit', salvarProduto);
   $('form-pedido').addEventListener('submit', salvarPedido);
