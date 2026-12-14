@@ -1,6 +1,6 @@
 /**
  * Sistema de Gerenciamento — MRL Marques
- * Banco de dados: Google Sheets (Clientes, Produtos, Pedidos, ItensPedido)
+ * Banco de dados: Google Sheets (Clientes, Produtos, Pedidos, ItensPedido, Movimentacoes)
  *
  * Instalação (na conta Google do cliente):
  * 1. Crie uma planilha e abra Extensões > Apps Script.
@@ -15,7 +15,8 @@ var ABAS = {
   Clientes: ['ID', 'Nome', 'Telefone', 'Email', 'Endereco', 'Observacoes', 'CriadoEm'],
   Produtos: ['ID', 'Nome', 'Preco', 'Quantidade', 'EstoqueMinimo'],
   Pedidos: ['ID', 'ClienteId', 'ClienteNome', 'Total', 'Pagamento', 'Status', 'CriadoEm', 'Desconto', 'Frete'],
-  ItensPedido: ['ID', 'PedidoId', 'ProdutoId', 'ProdutoNome', 'Quantidade', 'PrecoUnitario']
+  ItensPedido: ['ID', 'PedidoId', 'ProdutoId', 'ProdutoNome', 'Quantidade', 'PrecoUnitario'],
+  Movimentacoes: ['ID', 'Data', 'ProdutoId', 'ProdutoNome', 'Tipo', 'Quantidade', 'EstoqueResultante', 'Referencia']
 };
 
 function prepararPlanilha() {
@@ -73,7 +74,7 @@ function doPost(e) {
     switch (corpo.acao) {
       case 'salvarCliente': salvarRegistro('Clientes', clienteParaLinha(corpo.cliente)); break;
       case 'excluirCliente': excluirRegistro('Clientes', corpo.id); break;
-      case 'salvarProduto': salvarRegistro('Produtos', produtoParaLinha(corpo.produto)); break;
+      case 'salvarProduto': salvarProdutoComMovimentacao(corpo.produto, corpo.movimentacao); break;
       case 'excluirProduto': excluirRegistro('Produtos', corpo.id); break;
       case 'criarPedido': criarPedido(corpo.pedido, corpo.itens || []); break;
       case 'atualizarStatusPedido': atualizarStatusPedido(corpo.id, corpo.status); break;
@@ -107,6 +108,10 @@ function lerTudo() {
     }),
     itens: lerAba('ItensPedido').map(function (l) {
       return { id: String(l[0]), pedidoId: String(l[1]), produtoId: String(l[2]), produtoNome: l[3], quantidade: Number(l[4] || 0), precoUnitario: Number(l[5] || 0) };
+    }),
+    // Aba ausente (planilha antiga, antes de rodar prepararPlanilha) retorna vazio, sem quebrar a tela
+    movimentacoes: lerAba('Movimentacoes').map(function (l) {
+      return { id: String(l[0]), data: dataIso(l[1]), produtoId: String(l[2]), produtoNome: l[3], tipo: l[4], quantidade: Number(l[5] || 0), estoqueResultante: Number(l[6] || 0), referencia: l[7] || '' };
     })
   };
 }
@@ -142,6 +147,29 @@ function excluirRegistro(nomeAba, id) {
   if (indice >= 0) aba.deleteRow(indice + 2);
 }
 
+// ---------- Histórico de movimentações do estoque ----------
+function registrarMovimentacao(produtoId, produtoNome, tipo, quantidade, estoqueResultante, referencia) {
+  var aba = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Movimentacoes');
+  if (!aba) return; // planilha antiga: rode prepararPlanilha() para criar a aba
+  aba.appendRow([Utilities.getUuid(), new Date().toISOString(), produtoId, produtoNome || '', tipo,
+    Number(quantidade || 0), Number(estoqueResultante || 0), referencia || '']);
+}
+function salvarProdutoComMovimentacao(produto, movimentacao) {
+  var existentes = lerAba('Produtos').filter(function (l) { return String(l[0]) === String(produto.id); });
+  var quantidadeAntes = existentes.length ? Number(existentes[0][3] || 0) : null;
+  salvarRegistro('Produtos', produtoParaLinha(produto));
+  var quantidadeDepois = Number(produto.quantidade || 0);
+  if (quantidadeAntes === null) {
+    if (quantidadeDepois > 0) registrarMovimentacao(produto.id, produto.nome, 'Estoque inicial', quantidadeDepois, quantidadeDepois, 'Cadastro do produto');
+    return;
+  }
+  var delta = quantidadeDepois - quantidadeAntes;
+  if (delta === 0) return;
+  var tipo = movimentacao && movimentacao.tipo ? movimentacao.tipo : 'Ajuste manual';
+  var referencia = movimentacao && movimentacao.referencia ? movimentacao.referencia : (movimentacao ? '' : 'Edição do produto');
+  registrarMovimentacao(produto.id, produto.nome, tipo, delta, quantidadeDepois, referencia);
+}
+
 function criarPedido(pedido, itens) {
   if (!pedido || !pedido.clienteId || !itens.length) throw new Error('pedido_incompleto');
   var subtotal = itens.reduce(function (s, i) { return s + Number(i.quantidade) * Number(i.precoUnitario); }, 0);
@@ -158,7 +186,7 @@ function criarPedido(pedido, itens) {
   itens.forEach(function (i) {
     abaItens.appendRow([Utilities.getUuid(), pedido.id, i.produtoId, i.produtoNome || '', Number(i.quantidade), Number(i.precoUnitario)]);
   });
-  if (pedido.status === 'Entregue') ajustarEstoque(pedido.id, -1);
+  if (pedido.status === 'Entregue') ajustarEstoque(pedido.id, -1, 'Baixa por pedido', 'Pedido de ' + (pedido.clienteNome || ''));
 }
 
 function atualizarStatusPedido(id, novoStatus) {
@@ -169,8 +197,8 @@ function atualizarStatusPedido(id, novoStatus) {
   for (var i = 0; i < linhas.length; i++) {
     if (String(linhas[i][0]) === String(id)) {
       var statusAtual = linhas[i][5];
-      if (novoStatus === 'Entregue' && statusAtual !== 'Entregue') ajustarEstoque(id, -1);
-      if (statusAtual === 'Entregue' && novoStatus !== 'Entregue') ajustarEstoque(id, +1);
+      if (novoStatus === 'Entregue' && statusAtual !== 'Entregue') ajustarEstoque(id, -1, 'Baixa por pedido', 'Pedido de ' + (linhas[i][2] || ''));
+      if (statusAtual === 'Entregue' && novoStatus !== 'Entregue') ajustarEstoque(id, +1, 'Devolução (reabertura/cancelamento)', 'Pedido de ' + (linhas[i][2] || '') + ' — ' + novoStatus);
       aba.getRange(i + 2, 6).setValue(novoStatus);
       return;
     }
@@ -178,16 +206,18 @@ function atualizarStatusPedido(id, novoStatus) {
   throw new Error('pedido_nao_encontrado');
 }
 
-function ajustarEstoque(pedidoId, sinal) {
+function ajustarEstoque(pedidoId, sinal, tipo, referencia) {
   var itens = lerAba('ItensPedido').filter(function (l) { return String(l[1]) === String(pedidoId); });
   var aba = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Produtos');
   var produtos = lerAba('Produtos');
   itens.forEach(function (item) {
     for (var i = 0; i < produtos.length; i++) {
       if (String(produtos[i][0]) === String(item[2])) {
-        var novaQtd = Math.max(0, Number(produtos[i][3] || 0) + sinal * Number(item[4] || 0));
+        var antes = Number(produtos[i][3] || 0);
+        var novaQtd = Math.max(0, antes + sinal * Number(item[4] || 0));
         aba.getRange(i + 2, 4).setValue(novaQtd);
         produtos[i][3] = novaQtd;
+        if (novaQtd !== antes) registrarMovimentacao(String(item[2]), produtos[i][1], tipo || (sinal < 0 ? 'Baixa por pedido' : 'Devolução (reabertura/cancelamento)'), novaQtd - antes, novaQtd, referencia || '');
       }
     }
   });

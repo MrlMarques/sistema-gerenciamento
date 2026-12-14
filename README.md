@@ -27,19 +27,20 @@ Sistema completo de **clientes, pedidos e estoque** para pequenos negócios, em 
 ### Estoque
 - Cadastro de produtos com preço, quantidade e estoque mínimo
 - Alerta visual de estoque baixo, botão de **entrada** de mercadoria e botão de **saída manual** (perda, uso interno, ajuste), sem deixar o estoque negativo
+- **Histórico de movimentações do estoque**: cada entrada/saída manual (com motivo), baixa por pedido entregue, devolução por reabertura/cancelamento, estoque inicial e ajuste manual ficam registrados com data/hora, quantidade (+/−), estoque resultante e referência, com filtro por produto
 
 ### Acesso e demonstração
 - Tela de senha validada no Apps Script (a senha fica nas Propriedades do Script, nunca no código)
 - **Modo demonstração**: enquanto a URL do Apps Script não é configurada, o sistema abre com dados de exemplo salvos no navegador — ideal para apresentar a possíveis clientes
 - PWA instalável, responsivo e com funcionamento offline da interface
-- **Visual profissional MRL Marques**: animação de entrada, ícones próprios dourados, tela de senha elaborada, avisos toast de sucesso/erro, botão flutuante "+" de ação rápida, **barra de abas fixa na parte inferior do celular** (estilo aplicativo, com área segura do iPhone) e **esqueletos de carregamento** com brilho dourado enquanto os dados são buscados na planilha
+- **Visual profissional MRL Marques**: animação de entrada, ícones próprios dourados, tela de senha elaborada, avisos toast de sucesso/erro, botão flutuante "+" de ação rápida, **barra de abas fixa na parte inferior do celular** (estilo aplicativo, com área segura do iPhone) **esqueletos de carregamento** com brilho dourado enquanto os dados são buscados na planilha, **deslizar entre abas** com gesto horizontal no celular e **busca global** no cabeçalho que encontra cliente, pedido e produto de uma vez e leva direto ao registro destacado
 
 ## Arquitetura
 
 ```mermaid
 flowchart LR
   A[PWA no GitHub Pages] -->|senha + ações| B[Apps Script<br/>Aplicativo da Web]
-  B --> C[(Google Sheets<br/>Clientes · Produtos<br/>Pedidos · ItensPedido)]
+  B --> C[(Google Sheets<br/>Clientes · Produtos<br/>Pedidos · ItensPedido · Movimentacoes)]
   A -->|botão| D[WhatsApp do cliente]
 ```
 
@@ -55,6 +56,7 @@ flowchart LR
 | `Produtos` | ID, Nome, Preco, Quantidade, EstoqueMinimo |
 | `Pedidos` | ID, ClienteId, ClienteNome, Total, Pagamento, Status, CriadoEm, Desconto, Frete |
 | `ItensPedido` | ID, PedidoId, ProdutoId, ProdutoNome, Quantidade, PrecoUnitario |
+| `Movimentacoes` | ID, Data, ProdutoId, ProdutoNome, Tipo, Quantidade, EstoqueResultante, Referencia |
 
 Os nomes das abas precisam ficar exatamente assim (sem acento), pois o código procura por eles.
 

@@ -5,7 +5,7 @@ const URL_PLANILHA = 'https://script.google.com/macros/s/AKfycbwxQG1kRJy7E0MC1mt
 
 const MODO_DEMO = !URL_PLANILHA;
 let senha = sessionStorage.getItem('senhaSistema') || '';
-let dados = { clientes: [], produtos: [], pedidos: [], itens: [] };
+let dados = { clientes: [], produtos: [], pedidos: [], itens: [], movimentacoes: [] };
 let periodoRelatorio = 'mes';
 let abaAtual = 'painel';
 
@@ -55,6 +55,11 @@ function dadosDemo() {
       { id: 'i3', pedidoId: 'ped2', produtoId: 'p2', produtoNome: 'Fone de ouvido Bluetooth', quantidade: 1, precoUnitario: 129.9 },
       { id: 'i4', pedidoId: 'ped3', produtoId: 'p3', produtoNome: 'Camiseta básica', quantidade: 2, precoUnitario: 39.9 },
       { id: 'i5', pedidoId: 'ped4', produtoId: 'p5', produtoNome: 'Relógio de pulso', quantidade: 1, precoUnitario: 149.9 }
+    ],
+    movimentacoes: [
+      { id: 'm1', data: dia(3), produtoId: 'p1', produtoNome: 'Garrafa térmica 1L', tipo: 'Entrada manual', quantidade: 20, estoqueResultante: 44, referencia: '' },
+      { id: 'm2', data: dia(2), produtoId: 'p1', produtoNome: 'Garrafa térmica 1L', tipo: 'Baixa por pedido', quantidade: -2, estoqueResultante: 42, referencia: 'Pedido de Maria Silva' },
+      { id: 'm3', data: dia(1), produtoId: 'p2', produtoNome: 'Fone de ouvido Bluetooth', tipo: 'Saída manual', quantidade: -1, estoqueResultante: 4, referencia: 'perda' }
     ]
   };
 }
@@ -101,6 +106,7 @@ function mostrarEsqueletos() {
   $('lista-clientes').innerHTML = skItens(4, true);
   $('lista-pedidos').innerHTML = skItens(4, true);
   $('lista-produtos').innerHTML = skItens(4, true);
+  const lm = $('lista-movimentacoes'); if (lm) lm.innerHTML = skItens(3, false);
 }
 function esconderEsqueletos() {
   const principal = document.querySelector('main');
@@ -160,7 +166,7 @@ function badgeStatus(s) {
   const cls = s === 'Entregue' ? 'b-entregue' : s === 'Cancelado' ? 'b-cancelado' : s === 'Em andamento' ? 'b-andamento' : 'b-pendente';
   return '<span class="badge ' + cls + '">' + esc(s) + '</span>';
 }
-function renderizarTudo() { esconderEsqueletos(); renderPainel(); renderClientes(); renderPedidos(); renderProdutos(); }
+function renderizarTudo() { if (!dados.movimentacoes) dados.movimentacoes = []; esconderEsqueletos(); renderPainel(); renderClientes(); renderPedidos(); renderProdutos(); renderMovimentacoes(); }
 
 function renderPainel() {
   const agora = new Date();
@@ -348,7 +354,7 @@ function renderClientes() {
     ? '<table><tr><th>Nome</th><th>Telefone</th><th>E-mail</th><th>Pedidos</th><th>Ações</th></tr>' + lista.map((c) => {
         const qtd = dados.pedidos.filter((p) => p.clienteId === c.id).length;
         const tel = String(c.telefone || '').replace(/\D/g, '');
-        return '<tr><td data-label="Nome"><strong>' + esc(c.nome) + '</strong></td><td data-label="Telefone">' + esc(c.telefone ? formatarTelefone(c.telefone) : '-') + '</td><td data-label="E-mail">' + esc(c.email || '-') + '</td><td data-label="Pedidos">' + qtd + '</td>' +
+        return '<tr id="registro-cliente-' + esc(c.id) + '"><td data-label="Nome"><strong>' + esc(c.nome) + '</strong></td><td data-label="Telefone">' + esc(c.telefone ? formatarTelefone(c.telefone) : '-') + '</td><td data-label="E-mail">' + esc(c.email || '-') + '</td><td data-label="Pedidos">' + qtd + '</td>' +
           '<td data-label="Ações" class="celula-acoes"><div class="linha acoes">' +
           (tel ? '<a class="btn sec pequeno" target="_blank" rel="noopener" href="https://wa.me/55' + tel + '">' + icone('whatsapp') + 'WhatsApp</a>' : '') +
           '<button class="btn sec pequeno" data-historico="' + c.id + '">' + icone('historico') + 'Histórico</button>' +
@@ -376,7 +382,7 @@ function tabelaPedidos(lista, comAcoes) {
       acoes += '</div></td>';
       const detalhe = (Number(p.desconto || 0) > 0 || Number(p.frete || 0) > 0)
         ? '<span class="detalhe-total">' + (Number(p.desconto || 0) > 0 ? 'Desconto − ' + moeda(p.desconto) + ' ' : '') + (Number(p.frete || 0) > 0 ? 'Frete + ' + moeda(p.frete) : '') + '</span>' : '';
-      return '<tr><td data-label="Cliente"><strong>' + esc(p.clienteNome) + '</strong></td><td data-label="Data">' + data + '</td><td data-label="Itens">' + resumo + '</td><td data-label="Total"><strong>' + moeda(p.total) + '</strong>' + detalhe + '</td><td data-label="Pagamento">' + esc(p.pagamento) + '</td><td data-label="Status">' + badgeStatus(p.status) + '</td>' + acoes + '</tr>';
+      return '<tr id="registro-pedido-' + esc(p.id) + '"><td data-label="Cliente"><strong>' + esc(p.clienteNome) + '</strong></td><td data-label="Data">' + data + '</td><td data-label="Itens">' + resumo + '</td><td data-label="Total"><strong>' + moeda(p.total) + '</strong>' + detalhe + '</td><td data-label="Pagamento">' + esc(p.pagamento) + '</td><td data-label="Status">' + badgeStatus(p.status) + '</td>' + acoes + '</tr>';
     }).join('') + '</table>';
 }
 function renderPedidos() {
@@ -391,7 +397,7 @@ function renderProdutos() {
   $('lista-produtos').innerHTML = lista.length
     ? '<table><tr><th>Produto</th><th>Preço</th><th>Quantidade</th><th>Mínimo</th><th>Ações</th></tr>' + lista.map((p) => {
         const baixo = Number(p.quantidade) <= Number(p.estoqueMinimo);
-        return '<tr><td data-label="Produto"><strong>' + esc(p.nome) + '</strong></td><td data-label="Preço">' + moeda(p.preco) + '</td>' +
+        return '<tr id="registro-produto-' + esc(p.id) + '"><td data-label="Produto"><strong>' + esc(p.nome) + '</strong></td><td data-label="Preço">' + moeda(p.preco) + '</td>' +
           '<td data-label="Quantidade">' + p.quantidade + ' un.' + (baixo ? ' <span class="badge b-baixo">estoque baixo</span>' : '') + '</td><td data-label="Mínimo">' + p.estoqueMinimo + ' un.</td>' +
           '<td data-label="Ações" class="celula-acoes"><div class="linha acoes"><button class="btn sec pequeno" data-entrada="' + p.id + '">' + icone('entrada') + 'Entrada</button>' +
           '<button class="btn sec pequeno" data-saida="' + p.id + '">' + icone('saida') + 'Saída</button>' +
@@ -399,6 +405,31 @@ function renderProdutos() {
           '<button class="btn perigo pequeno" data-excluir-produto="' + p.id + '">' + icone('excluir') + 'Excluir</button></div></td></tr>';
       }).join('') + '</table>'
     : '<p class="sub">Nenhum produto encontrado.</p>';
+}
+
+function renderMovimentacoes() {
+  const alvo = $('lista-movimentacoes');
+  if (!alvo) return;
+  const filtro = normalizarBusca(($('filtro-movimentacao') || {}).value || '');
+  const lista = [...(dados.movimentacoes || [])]
+    .sort((a, b) => new Date(b.data) - new Date(a.data))
+    .filter((m) => !filtro || normalizarBusca(m.produtoNome).includes(filtro) || normalizarBusca(m.tipo).includes(filtro));
+  alvo.innerHTML = lista.length
+    ? '<table><tr><th>Produto</th><th>Data/hora</th><th>Tipo</th><th>Quantidade</th><th>Estoque</th><th>Referência</th></tr>' + lista.slice(0, 100).map((m) => {
+        const qtd = Number(m.quantidade || 0);
+        return '<tr><td data-label="Produto"><strong>' + esc(m.produtoNome) + '</strong></td>' +
+          '<td data-label="Data/hora">' + new Date(m.data).toLocaleString('pt-BR') + '</td>' +
+          '<td data-label="Tipo">' + esc(m.tipo) + '</td>' +
+          '<td data-label="Quantidade"><span class="badge ' + (qtd >= 0 ? 'b-entrada' : 'b-saida') + '">' + (qtd > 0 ? '+' : '') + qtd + ' un.</span></td>' +
+          '<td data-label="Estoque">' + Number(m.estoqueResultante || 0) + ' un.</td>' +
+          '<td data-label="Referência">' + esc(m.referencia || '-') + '</td></tr>';
+      }).join('') + '</table>'
+    : '<p class="sub">Nenhuma movimentação registrada ainda. Entradas, saídas e baixas por pedido entregue aparecem aqui.</p>';
+}
+function registrarMovDemo(produto, tipo, quantidade, referencia) {
+  if (!dados.movimentacoes) dados.movimentacoes = [];
+  dados.movimentacoes.push({ id: uid(), data: new Date().toISOString(), produtoId: produto.id, produtoNome: produto.nome,
+    tipo, quantidade, estoqueResultante: Number(produto.quantidade || 0), referencia: referencia || '' });
 }
 
 // ---------- Ações (demo local ou Apps Script) ----------
@@ -414,7 +445,11 @@ async function executar(corpo, aplicarDemo, msgOk) {
 function ajustarEstoqueDemo(pedido, sinal) {
   dados.itens.filter((i) => i.pedidoId === pedido.id).forEach((i) => {
     const prod = dados.produtos.find((p) => p.id === i.produtoId);
-    if (prod) prod.quantidade = Math.max(0, Number(prod.quantidade) + sinal * Number(i.quantidade));
+    if (!prod) return;
+    const antes = Number(prod.quantidade || 0);
+    prod.quantidade = Math.max(0, antes + sinal * Number(i.quantidade));
+    const delta = prod.quantidade - antes;
+    if (delta !== 0) registrarMovDemo(prod, sinal < 0 ? 'Baixa por pedido' : 'Devolução (reabertura/cancelamento)', delta, 'Pedido de ' + (pedido.clienteNome || ''));
   });
 }
 async function mudarStatus(pedidoId, novoStatus) {
@@ -470,7 +505,14 @@ async function salvarProduto(ev) {
   if (!produto.nome) return;
   const ok = await executar({ acao: 'salvarProduto', produto }, () => {
     const i = dados.produtos.findIndex((p) => p.id === produto.id);
-    if (i >= 0) dados.produtos[i] = produto; else dados.produtos.push(produto);
+    if (i >= 0) {
+      const delta = Number(produto.quantidade) - Number(dados.produtos[i].quantidade || 0);
+      dados.produtos[i] = produto;
+      if (delta !== 0) registrarMovDemo(produto, 'Ajuste manual', delta, 'Edição do produto');
+    } else {
+      dados.produtos.push(produto);
+      if (Number(produto.quantidade) > 0) registrarMovDemo(produto, 'Estoque inicial', Number(produto.quantidade), 'Cadastro do produto');
+    }
   }, 'Produto salvo!');
   if (ok) $('dlg-produto').close();
 }
@@ -605,6 +647,88 @@ function historico(clienteId) {
   $('dlg-historico').showModal();
 }
 
+// ---------- Abas, busca global e deslizar entre abas ----------
+const ORDEM_ABAS = ['painel', 'clientes', 'pedidos', 'estoque'];
+function ativarAba(aba) {
+  if (!ORDEM_ABAS.includes(aba)) return;
+  abaAtual = aba;
+  document.querySelectorAll('nav.abas button').forEach((x) => x.classList.toggle('ativa', x.dataset.aba === aba));
+  ORDEM_ABAS.forEach((a) => $('aba-' + a).classList.toggle('escondido', a !== aba));
+  const rotulosFab = { painel: 'Novo pedido', clientes: 'Novo cliente', pedidos: 'Novo pedido', estoque: 'Novo produto' };
+  $('btn-flutuante').setAttribute('aria-label', rotulosFab[aba]);
+  $('btn-flutuante').title = rotulosFab[aba];
+}
+function destacarRegistro(idElemento) {
+  const el = document.getElementById(idElemento);
+  if (!el) return;
+  el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  el.classList.remove('destaque'); void el.offsetWidth; el.classList.add('destaque');
+  setTimeout(() => el.classList.remove('destaque'), 2500);
+}
+function fecharBuscaGlobal() { $('resultados-busca-global').classList.add('escondido'); }
+function buscarGlobal() {
+  const campo = $('busca-global'), caixa = $('resultados-busca-global');
+  const termo = normalizarBusca(campo.value);
+  if (termo.length < 2) { fecharBuscaGlobal(); return; }
+  const clientes = dados.clientes.filter((c) => normalizarBusca(c.nome + ' ' + (c.telefone || '') + ' ' + (c.email || '')).includes(termo)).slice(0, 5);
+  const produtos = dados.produtos.filter((pr) => normalizarBusca(pr.nome).includes(termo)).slice(0, 5);
+  const pedidos = [...dados.pedidos].sort((a, b) => new Date(b.criadoEm) - new Date(a.criadoEm)).filter((pe) => {
+    const itens = dados.itens.filter((i) => i.pedidoId === pe.id).map((i) => i.produtoNome).join(' ');
+    return normalizarBusca(pe.clienteNome + ' ' + pe.status + ' ' + pe.pagamento + ' ' + itens).includes(termo);
+  }).slice(0, 5);
+  if (!clientes.length && !produtos.length && !pedidos.length) {
+    caixa.innerHTML = '<div class="sem-resultado">Nada encontrado para "' + esc(campo.value.trim()) + '".</div>';
+  } else {
+    caixa.innerHTML =
+      (clientes.length ? '<h4>Clientes</h4>' + clientes.map((c) => '<button type="button" data-busca-tipo="cliente" data-busca-id="' + esc(c.id) + '">' + esc(c.nome) + '<small>' + esc(c.telefone ? formatarTelefone(c.telefone) : (c.email || 'Sem contato')) + '</small></button>').join('') : '') +
+      (pedidos.length ? '<h4>Pedidos</h4>' + pedidos.map((pe) => '<button type="button" data-busca-tipo="pedido" data-busca-id="' + esc(pe.id) + '">' + esc(pe.clienteNome) + ' · ' + moeda(pe.total) + '<small>' + new Date(pe.criadoEm).toLocaleDateString('pt-BR') + ' · ' + esc(pe.status) + ' · ' + esc(pe.pagamento) + '</small></button>').join('') : '') +
+      (produtos.length ? '<h4>Produtos</h4>' + produtos.map((pr) => '<button type="button" data-busca-tipo="produto" data-busca-id="' + esc(pr.id) + '">' + esc(pr.nome) + '<small>' + moeda(pr.preco) + ' · ' + pr.quantidade + ' un. em estoque</small></button>').join('') : '');
+    caixa.querySelectorAll('[data-busca-tipo]').forEach((botao) => {
+      const escolher = (ev) => {
+        ev.preventDefault();
+        const tipo = botao.dataset.buscaTipo, id = botao.dataset.buscaId;
+        fecharBuscaGlobal(); $('busca-global').blur();
+        if (tipo === 'cliente') {
+          const c = dados.clientes.find((x) => x.id === id);
+          $('busca-cliente').value = c ? c.nome : ''; renderClientes(); ativarAba('clientes');
+          setTimeout(() => destacarRegistro('registro-cliente-' + id), 60);
+        } else if (tipo === 'produto') {
+          const pr = dados.produtos.find((x) => x.id === id);
+          $('busca-produto').value = pr ? pr.nome : ''; renderProdutos(); ativarAba('estoque');
+          setTimeout(() => destacarRegistro('registro-produto-' + id), 60);
+        } else {
+          $('filtro-status').value = ''; renderPedidos(); ativarAba('pedidos');
+          setTimeout(() => destacarRegistro('registro-pedido-' + id), 60);
+        }
+      };
+      botao.addEventListener('mousedown', escolher);
+      botao.addEventListener('touchstart', escolher, { passive: false });
+    });
+  }
+  caixa.classList.remove('escondido');
+}
+function ligarDeslizarAbas() {
+  let inicioX = 0, inicioY = 0, inicioT = 0, valido = false;
+  document.addEventListener('touchstart', (e) => {
+    valido = false;
+    if (window.innerWidth > 640 || e.touches.length !== 1) return;
+    if ($('app').classList.contains('escondido')) return;
+    if (document.querySelector('dialog[open]')) return;
+    if (e.target.closest('input,select,textarea,button,a,nav.abas,#btn-flutuante,dialog,.resultados-busca,.sugestoes-produto,.toast')) return;
+    inicioX = e.touches[0].clientX; inicioY = e.touches[0].clientY; inicioT = Date.now(); valido = true;
+  }, { passive: true });
+  document.addEventListener('touchend', (e) => {
+    if (!valido || !e.changedTouches.length) return;
+    valido = false;
+    const dx = e.changedTouches[0].clientX - inicioX;
+    const dy = e.changedTouches[0].clientY - inicioY;
+    if (Date.now() - inicioT > 650) return;
+    if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.6) return; // rolagem vertical não troca de aba
+    const indice = ORDEM_ABAS.indexOf(abaAtual) + (dx < 0 ? 1 : -1);
+    if (indice >= 0 && indice < ORDEM_ABAS.length) ativarAba(ORDEM_ABAS[indice]);
+  }, { passive: true });
+}
+
 // ---------- Eventos ----------
 document.addEventListener('DOMContentLoaded', () => {
   setTimeout(() => { const s = $('splash'); if (s) s.remove(); }, 2400);
@@ -613,17 +737,13 @@ document.addEventListener('DOMContentLoaded', () => {
   $('senha').addEventListener('keydown', (e) => { if (e.key === 'Enter') entrar(); });
   $('btn-sair').onclick = () => { sessionStorage.removeItem('senhaSistema'); location.reload(); };
   $('btn-atualizar').onclick = atualizar;
-  document.querySelectorAll('nav.abas button').forEach((b) => {
-    b.onclick = () => {
-      document.querySelectorAll('nav.abas button').forEach((x) => x.classList.remove('ativa'));
-      b.classList.add('ativa');
-      abaAtual = b.dataset.aba;
-      ['painel', 'clientes', 'pedidos', 'estoque'].forEach((a) => $('aba-' + a).classList.toggle('escondido', a !== abaAtual));
-      const rotulosFab = { painel: 'Novo pedido', clientes: 'Novo cliente', pedidos: 'Novo pedido', estoque: 'Novo produto' };
-      $('btn-flutuante').setAttribute('aria-label', rotulosFab[abaAtual]);
-      $('btn-flutuante').title = rotulosFab[abaAtual];
-    };
-  });
+  document.querySelectorAll('nav.abas button').forEach((b) => { b.onclick = () => ativarAba(b.dataset.aba); });
+  ligarDeslizarAbas();
+  $('busca-global').addEventListener('input', buscarGlobal);
+  $('busca-global').addEventListener('focus', buscarGlobal);
+  document.addEventListener('click', (e) => { if (!e.target.closest('.busca-global')) fecharBuscaGlobal(); });
+  $('filtro-movimentacao').oninput = renderMovimentacoes;
+  $('btn-movimentacoes').onclick = () => $('cartao-movimentacoes').scrollIntoView({ behavior: 'smooth', block: 'start' });
   $('busca-cliente').oninput = renderClientes;
   $('busca-produto').oninput = renderProdutos;
   $('filtro-status').onchange = renderPedidos;
@@ -682,14 +802,14 @@ document.addEventListener('DOMContentLoaded', () => {
       if (motivo === null) return;
       if (!confirm('Registrar saída de ' + qtd + ' un. de "' + produto.nome + '"' + (motivo.trim() ? ' — motivo: ' + motivo.trim() : '') + '?\nEstoque: ' + atual + ' → ' + (atual - qtd) + ' un.')) return;
       const atualizado = Object.assign({}, produto, { quantidade: atual - qtd });
-      executar({ acao: 'salvarProduto', produto: atualizado }, () => { produto.quantidade = atualizado.quantidade; }, 'Saída registrada!');
+      executar({ acao: 'salvarProduto', produto: atualizado, movimentacao: { tipo: 'Saída manual', quantidade: -qtd, referencia: motivo.trim() } }, () => { produto.quantidade = atualizado.quantidade; registrarMovDemo(produto, 'Saída manual', -qtd, motivo.trim()); }, 'Saída registrada!');
     }
     if (alvo.dataset.entrada) {
       const produto = dados.produtos.find((p) => p.id === alvo.dataset.entrada);
       const qtd = Number(prompt('Quantas unidades entraram de "' + produto.nome + '"?', '10'));
       if (qtd > 0) {
         const atualizado = Object.assign({}, produto, { quantidade: Number(produto.quantidade) + qtd });
-        executar({ acao: 'salvarProduto', produto: atualizado }, () => { produto.quantidade = atualizado.quantidade; }, 'Entrada registrada!');
+        executar({ acao: 'salvarProduto', produto: atualizado, movimentacao: { tipo: 'Entrada manual', quantidade: qtd, referencia: '' } }, () => { produto.quantidade = atualizado.quantidade; registrarMovDemo(produto, 'Entrada manual', qtd, ''); }, 'Entrada registrada!');
       }
     }
   });
