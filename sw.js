@@ -1,5 +1,5 @@
-const CACHE_NAME = 'mrl-gerenciamento-v10';
-const ARQUIVOS = ['./', 'index.html', 'js/app.js?v=8', 'manifest.json', 'icon.svg'];
+const CACHE_NAME = 'mrl-gerenciamento-v11';
+const ARQUIVOS = ['./', 'index.html', 'js/app.js?v=9', 'manifest.json', 'icon.svg'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(ARQUIVOS)).then(() => self.skipWaiting()));

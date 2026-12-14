@@ -32,7 +32,7 @@ Sistema completo de **clientes, pedidos e estoque** para pequenos negócios, em 
 - Tela de senha validada no Apps Script (a senha fica nas Propriedades do Script, nunca no código)
 - **Modo demonstração**: enquanto a URL do Apps Script não é configurada, o sistema abre com dados de exemplo salvos no navegador — ideal para apresentar a possíveis clientes
 - PWA instalável, responsivo e com funcionamento offline da interface
-- **Visual profissional MRL Marques**: animação de entrada, ícones próprios dourados, tela de senha elaborada, avisos toast de sucesso/erro, botão flutuante "+" de ação rápida e **barra de abas fixa na parte inferior do celular** (estilo aplicativo, com área segura do iPhone)
+- **Visual profissional MRL Marques**: animação de entrada, ícones próprios dourados, tela de senha elaborada, avisos toast de sucesso/erro, botão flutuante "+" de ação rápida, **barra de abas fixa na parte inferior do celular** (estilo aplicativo, com área segura do iPhone) e **esqueletos de carregamento** com brilho dourado enquanto os dados são buscados na planilha
 
 ## Arquitetura
 

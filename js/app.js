@@ -74,6 +74,39 @@ async function apiPost(corpo) {
   return r.json();
 }
 
+// ---------- Esqueletos de carregamento ----------
+function skLinhas(larguras) {
+  return larguras.map((l) => '<div class="sk sk-linha" style="width:' + l + '%"></div>').join('');
+}
+function skItens(qtd, comBotoes) {
+  let html = '';
+  for (let i = 0; i < qtd; i++) {
+    html += '<div class="sk-item"><div class="sk sk-linha sk-nome"></div>' + skLinhas([85, 60]) +
+      (comBotoes ? '<div class="sk-botoes"><div class="sk sk-botao"></div><div class="sk sk-botao"></div><div class="sk sk-botao"></div></div>' : '') + '</div>';
+  }
+  return '<div aria-hidden="true">' + html + '</div>';
+}
+function mostrarEsqueletos() {
+  const principal = document.querySelector('main');
+  if (principal) principal.setAttribute('aria-busy', 'true');
+  // Painel: 4 indicadores, relatório, últimos pedidos e estoque baixo
+  $('indicadores').innerHTML = Array.from({ length: 4 }, () =>
+    '<div class="card" aria-hidden="true"><div class="sk sk-linha sk-titulo"></div><div class="sk sk-valor"></div></div>').join('');
+  $('relatorio-vendas').innerHTML = '<div aria-hidden="true"><div class="grid">' +
+    Array.from({ length: 3 }, () => '<div class="card"><div class="sk sk-linha sk-titulo"></div><div class="sk sk-valor"></div></div>').join('') +
+    '</div><div class="relatorio-grade" style="margin-top:16px"><div>' + skLinhas([50, 90, 75, 85]) + '</div><div>' + skLinhas([60, 80, 70, 55]) + '</div></div></div>';
+  $('ultimos-pedidos').innerHTML = skItens(3, false);
+  $('estoque-baixo').innerHTML = skItens(2, false);
+  // Listas das demais abas (para a troca de aba durante a busca também mostrar o esqueleto)
+  $('lista-clientes').innerHTML = skItens(4, true);
+  $('lista-pedidos').innerHTML = skItens(4, true);
+  $('lista-produtos').innerHTML = skItens(4, true);
+}
+function esconderEsqueletos() {
+  const principal = document.querySelector('main');
+  if (principal) principal.removeAttribute('aria-busy');
+}
+
 // ---------- Entrada ----------
 async function entrar() {
   senha = $('senha').value.trim();
@@ -81,22 +114,45 @@ async function entrar() {
   if (MODO_DEMO) { carregarDemo(); mostrarApp(); return; }
   if (!senha) { $('erro-senha').textContent = 'Digite a senha.'; return; }
   $('btn-entrar').disabled = true; $('btn-entrar').textContent = 'Verificando...';
+  // Mostra o sistema com esqueletos enquanto os dados vêm da planilha;
+  // se a senha estiver errada ou a conexão falhar, volta para a tela de senha.
+  mostrarApp(true);
   try {
     const r = await apiGet();
-    if (!r.ok) { $('erro-senha').textContent = r.erro === 'senha_nao_configurada' ? 'Senha ainda não configurada no Apps Script (propriedade SENHA_SISTEMA).' : 'Senha incorreta.'; return; }
-    dados = r.dados; sessionStorage.setItem('senhaSistema', senha); mostrarApp();
-  } catch (e) { $('erro-senha').textContent = 'Não foi possível conectar. Confira a URL do Apps Script.'; }
-  finally { $('btn-entrar').disabled = false; $('btn-entrar').textContent = 'Entrar'; }
+    if (!r.ok) {
+      voltarParaSenha(r.erro === 'senha_nao_configurada' ? 'Senha ainda não configurada no Apps Script (propriedade SENHA_SISTEMA).' : 'Senha incorreta.');
+      return;
+    }
+    dados = r.dados; sessionStorage.setItem('senhaSistema', senha); renderizarTudo();
+  } catch (e) { voltarParaSenha('Não foi possível conectar. Confira a URL do Apps Script.'); }
+  finally {
+    $('btn-entrar').disabled = false;
+    $('btn-entrar').innerHTML = icone('cadeado') + ' Entrar no sistema';
+  }
 }
-function mostrarApp() {
+function mostrarApp(comEsqueletos) {
   $('tela-senha').classList.add('escondido'); $('app').classList.remove('escondido');
   if (MODO_DEMO) $('aviso-demo').classList.remove('escondido');
-  renderizarTudo();
+  if (comEsqueletos) mostrarEsqueletos(); else renderizarTudo();
+}
+function voltarParaSenha(mensagemErro) {
+  renderizarTudo(); // limpa os esqueletos (nunca deixar esqueleto infinito)
+  $('app').classList.add('escondido'); $('tela-senha').classList.remove('escondido');
+  $('erro-senha').textContent = mensagemErro;
 }
 async function atualizar() {
   if (MODO_DEMO) { carregarDemo(); renderizarTudo(); toast('Demonstração atualizada.'); return; }
-  const r = await apiGet();
-  if (r.ok) { dados = r.dados; renderizarTudo(); toast('Dados atualizados.'); } else toast('Erro ao atualizar.', 'erro');
+  const botao = $('btn-atualizar');
+  botao.disabled = true;
+  mostrarEsqueletos();
+  try {
+    const r = await apiGet();
+    if (r.ok) { dados = r.dados; renderizarTudo(); toast('Dados atualizados.'); }
+    else { renderizarTudo(); toast('Erro ao atualizar.', 'erro'); }
+  } catch (e) {
+    renderizarTudo(); // restaura o conteúdo anterior, sem esqueleto infinito
+    toast('Erro de conexão ao atualizar.', 'erro');
+  } finally { botao.disabled = false; }
 }
 
 // ---------- Renderização ----------
@@ -104,7 +160,7 @@ function badgeStatus(s) {
   const cls = s === 'Entregue' ? 'b-entregue' : s === 'Cancelado' ? 'b-cancelado' : s === 'Em andamento' ? 'b-andamento' : 'b-pendente';
   return '<span class="badge ' + cls + '">' + esc(s) + '</span>';
 }
-function renderizarTudo() { renderPainel(); renderClientes(); renderPedidos(); renderProdutos(); }
+function renderizarTudo() { esconderEsqueletos(); renderPainel(); renderClientes(); renderPedidos(); renderProdutos(); }
 
 function renderPainel() {
   const agora = new Date();
