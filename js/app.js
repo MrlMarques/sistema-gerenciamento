@@ -1,0 +1,341 @@
+// Sistema de Gerenciamento — MRL Marques
+// Cole aqui a URL /exec do Apps Script para ligar na planilha real.
+// Vazia = modo demonstração com dados de exemplo salvos no navegador.
+const URL_PLANILHA = '';
+
+const MODO_DEMO = !URL_PLANILHA;
+let senha = sessionStorage.getItem('senhaSistema') || '';
+let dados = { clientes: [], produtos: [], pedidos: [], itens: [] };
+
+const $ = (id) => document.getElementById(id);
+const moeda = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = () => 'id' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+
+function toast(msg) {
+  const t = document.createElement('div');
+  t.className = 'toast'; t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 3200);
+}
+
+// ---------- Dados de demonstração ----------
+function dadosDemo() {
+  const hoje = new Date(); const dia = (n) => { const d = new Date(hoje); d.setDate(d.getDate() - n); return d.toISOString(); };
+  return {
+    clientes: [
+      { id: 'c1', nome: 'Maria Silva', telefone: '(12) 99111-2233', email: 'maria@email.com', endereco: 'Rua das Flores, 123', observacoes: 'Cliente fiel', criadoEm: dia(40) },
+      { id: 'c2', nome: 'João Santos', telefone: '(12) 99222-3344', email: 'joao@email.com', endereco: 'Av. Central, 456', observacoes: '', criadoEm: dia(35) },
+      { id: 'c3', nome: 'Ana Oliveira', telefone: '(12) 99333-4455', email: 'ana@email.com', endereco: 'Rua do Comércio, 78', observacoes: 'Prefere Pix', criadoEm: dia(20) },
+      { id: 'c4', nome: 'Carlos Pereira', telefone: '(12) 99444-5566', email: '', endereco: '', observacoes: '', criadoEm: dia(10) },
+      { id: 'c5', nome: 'Fernanda Costa', telefone: '(12) 99555-6677', email: 'fer@email.com', endereco: 'Rua Nova, 900', observacoes: '', criadoEm: dia(5) }
+    ],
+    produtos: [
+      { id: 'p1', nome: 'Garrafa térmica 1L', preco: 59.9, quantidade: 42, estoqueMinimo: 10 },
+      { id: 'p2', nome: 'Fone de ouvido Bluetooth', preco: 129.9, quantidade: 4, estoqueMinimo: 8 },
+      { id: 'p3', nome: 'Camiseta básica', preco: 39.9, quantidade: 85, estoqueMinimo: 20 },
+      { id: 'p4', nome: 'Mochila escolar', preco: 99.9, quantidade: 18, estoqueMinimo: 5 },
+      { id: 'p5', nome: 'Relógio de pulso', preco: 149.9, quantidade: 3, estoqueMinimo: 5 },
+      { id: 'p6', nome: 'Óculos de sol', preco: 79.9, quantidade: 27, estoqueMinimo: 10 }
+    ],
+    pedidos: [
+      { id: 'ped1', clienteId: 'c1', clienteNome: 'Maria Silva', total: 189.7, pagamento: 'Pix', status: 'Entregue', criadoEm: dia(2) },
+      { id: 'ped2', clienteId: 'c2', clienteNome: 'João Santos', total: 129.9, pagamento: 'Cartão de crédito', status: 'Em andamento', criadoEm: dia(1) },
+      { id: 'ped3', clienteId: 'c3', clienteNome: 'Ana Oliveira', total: 79.8, pagamento: 'Pix', status: 'Pendente', criadoEm: dia(0) },
+      { id: 'ped4', clienteId: 'c5', clienteNome: 'Fernanda Costa', total: 149.9, pagamento: 'Dinheiro', status: 'Pendente', criadoEm: dia(0) }
+    ],
+    itens: [
+      { id: 'i1', pedidoId: 'ped1', produtoId: 'p1', produtoNome: 'Garrafa térmica 1L', quantidade: 2, precoUnitario: 59.9 },
+      { id: 'i2', pedidoId: 'ped1', produtoId: 'p6', produtoNome: 'Óculos de sol', quantidade: 1, precoUnitario: 69.9 },
+      { id: 'i3', pedidoId: 'ped2', produtoId: 'p2', produtoNome: 'Fone de ouvido Bluetooth', quantidade: 1, precoUnitario: 129.9 },
+      { id: 'i4', pedidoId: 'ped3', produtoId: 'p3', produtoNome: 'Camiseta básica', quantidade: 2, precoUnitario: 39.9 },
+      { id: 'i5', pedidoId: 'ped4', produtoId: 'p5', produtoNome: 'Relógio de pulso', quantidade: 1, precoUnitario: 149.9 }
+    ]
+  };
+}
+function salvarDemo() { localStorage.setItem('sistemaGerenciamentoDemo', JSON.stringify(dados)); }
+function carregarDemo() {
+  try { const salvo = JSON.parse(localStorage.getItem('sistemaGerenciamentoDemo')); if (salvo && salvo.clientes) { dados = salvo; return; } } catch (e) { /* usa exemplo */ }
+  dados = dadosDemo(); salvarDemo();
+}
+
+// ---------- Comunicação com Apps Script ----------
+async function apiGet() {
+  const r = await fetch(URL_PLANILHA + '?acao=dados&chave=' + encodeURIComponent(senha));
+  return r.json();
+}
+async function apiPost(corpo) {
+  const r = await fetch(URL_PLANILHA, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ chave: senha }, corpo)) });
+  return r.json();
+}
+
+// ---------- Entrada ----------
+async function entrar() {
+  senha = $('senha').value.trim();
+  $('erro-senha').textContent = '';
+  if (MODO_DEMO) { carregarDemo(); mostrarApp(); return; }
+  if (!senha) { $('erro-senha').textContent = 'Digite a senha.'; return; }
+  $('btn-entrar').disabled = true; $('btn-entrar').textContent = 'Verificando...';
+  try {
+    const r = await apiGet();
+    if (!r.ok) { $('erro-senha').textContent = r.erro === 'senha_nao_configurada' ? 'Senha ainda não configurada no Apps Script (propriedade SENHA_SISTEMA).' : 'Senha incorreta.'; return; }
+    dados = r.dados; sessionStorage.setItem('senhaSistema', senha); mostrarApp();
+  } catch (e) { $('erro-senha').textContent = 'Não foi possível conectar. Confira a URL do Apps Script.'; }
+  finally { $('btn-entrar').disabled = false; $('btn-entrar').textContent = 'Entrar'; }
+}
+function mostrarApp() {
+  $('tela-senha').classList.add('escondido'); $('app').classList.remove('escondido');
+  if (MODO_DEMO) $('aviso-demo').classList.remove('escondido');
+  renderizarTudo();
+}
+async function atualizar() {
+  if (MODO_DEMO) { carregarDemo(); renderizarTudo(); toast('Demonstração atualizada.'); return; }
+  const r = await apiGet();
+  if (r.ok) { dados = r.dados; renderizarTudo(); toast('Dados atualizados.'); } else toast('Erro ao atualizar.');
+}
+
+// ---------- Renderização ----------
+function badgeStatus(s) {
+  const cls = s === 'Entregue' ? 'b-entregue' : s === 'Cancelado' ? 'b-cancelado' : s === 'Em andamento' ? 'b-andamento' : 'b-pendente';
+  return '<span class="badge ' + cls + '">' + esc(s) + '</span>';
+}
+function renderizarTudo() { renderPainel(); renderClientes(); renderPedidos(); renderProdutos(); }
+
+function renderPainel() {
+  const agora = new Date();
+  const doMes = dados.pedidos.filter((p) => { const d = new Date(p.criadoEm); return d.getMonth() === agora.getMonth() && d.getFullYear() === agora.getFullYear() && p.status !== 'Cancelado'; });
+  const faturamento = doMes.reduce((s, p) => s + Number(p.total || 0), 0);
+  const pendentes = dados.pedidos.filter((p) => p.status === 'Pendente').length;
+  const baixo = dados.produtos.filter((p) => Number(p.quantidade) <= Number(p.estoqueMinimo));
+  $('indicadores').innerHTML =
+    '<div class="card"><h3>Faturamento do mês</h3><div class="valor">' + moeda(faturamento) + '</div></div>' +
+    '<div class="card"><h3>Pedidos no mês</h3><div class="valor">' + doMes.length + ' <small>(' + pendentes + ' pendentes)</small></div></div>' +
+    '<div class="card"><h3>Clientes</h3><div class="valor">' + dados.clientes.length + '</div></div>' +
+    '<div class="card' + (baixo.length ? ' alerta' : '') + '"><h3>Produtos em estoque baixo</h3><div class="valor">' + baixo.length + '</div></div>';
+  const ultimos = [...dados.pedidos].sort((a, b) => new Date(b.criadoEm) - new Date(a.criadoEm)).slice(0, 5);
+  $('ultimos-pedidos').innerHTML = ultimos.length ? tabelaPedidos(ultimos, false) : '<p class="sub">Nenhum pedido ainda.</p>';
+  $('estoque-baixo').innerHTML = baixo.length
+    ? '<table><tr><th>Produto</th><th>Quantidade</th><th>Mínimo</th></tr>' + baixo.map((p) => '<tr><td>' + esc(p.nome) + '</td><td><span class="badge b-baixo">' + p.quantidade + ' un.</span></td><td>' + p.estoqueMinimo + ' un.</td></tr>').join('') + '</table>'
+    : '<p class="sub">Nenhum produto abaixo do estoque mínimo. 👍</p>';
+}
+
+function renderClientes() {
+  const busca = ($('busca-cliente').value || '').toLowerCase();
+  const lista = dados.clientes.filter((c) => (c.nome + ' ' + (c.telefone || '')).toLowerCase().includes(busca));
+  $('lista-clientes').innerHTML = lista.length
+    ? '<table><tr><th>Nome</th><th>Telefone</th><th>E-mail</th><th>Pedidos</th><th>Ações</th></tr>' + lista.map((c) => {
+        const qtd = dados.pedidos.filter((p) => p.clienteId === c.id).length;
+        const tel = String(c.telefone || '').replace(/\D/g, '');
+        return '<tr><td><strong>' + esc(c.nome) + '</strong></td><td>' + esc(c.telefone || '-') + '</td><td>' + esc(c.email || '-') + '</td><td>' + qtd + '</td>' +
+          '<td><div class="linha">' +
+          (tel ? '<a class="btn sec pequeno" target="_blank" rel="noopener" href="https://wa.me/55' + tel + '">WhatsApp</a>' : '') +
+          '<button class="btn sec pequeno" data-historico="' + c.id + '">Histórico</button>' +
+          '<button class="btn sec pequeno" data-editar-cliente="' + c.id + '">Editar</button>' +
+          '<button class="btn perigo pequeno" data-excluir-cliente="' + c.id + '">Excluir</button></div></td></tr>';
+      }).join('') + '</table>'
+    : '<p class="sub">Nenhum cliente encontrado.</p>';
+}
+
+function tabelaPedidos(lista, comAcoes) {
+  return '<table><tr><th>Data</th><th>Cliente</th><th>Itens</th><th>Total</th><th>Pagamento</th><th>Status</th>' + (comAcoes ? '<th>Ações</th>' : '') + '</tr>' +
+    lista.map((p) => {
+      const itens = dados.itens.filter((i) => i.pedidoId === p.id);
+      const resumo = itens.map((i) => i.quantidade + '× ' + esc(i.produtoNome)).join('<br>') || '-';
+      const data = new Date(p.criadoEm).toLocaleDateString('pt-BR');
+      let acoes = '';
+      if (comAcoes) {
+        acoes = '<td><div class="linha">' +
+          (p.status === 'Pendente' ? '<button class="btn sec pequeno" data-status="' + p.id + '|Em andamento">Iniciar</button>' : '') +
+          (p.status !== 'Entregue' && p.status !== 'Cancelado' ? '<button class="btn pequeno" data-status="' + p.id + '|Entregue">Entregar</button>' : '') +
+          (p.status !== 'Cancelado' && p.status !== 'Entregue' ? '<button class="btn perigo pequeno" data-status="' + p.id + '|Cancelado">Cancelar</button>' : '') +
+          (p.status === 'Entregue' || p.status === 'Cancelado' ? '<button class="btn sec pequeno" data-status="' + p.id + '|Pendente">Reabrir</button>' : '') +
+          '</div></td>';
+      }
+      return '<tr><td>' + data + '</td><td><strong>' + esc(p.clienteNome) + '</strong></td><td>' + resumo + '</td><td>' + moeda(p.total) + '</td><td>' + esc(p.pagamento) + '</td><td>' + badgeStatus(p.status) + '</td>' + acoes + '</tr>';
+    }).join('') + '</table>';
+}
+function renderPedidos() {
+  const filtro = $('filtro-status').value;
+  const lista = [...dados.pedidos].sort((a, b) => new Date(b.criadoEm) - new Date(a.criadoEm)).filter((p) => !filtro || p.status === filtro);
+  $('lista-pedidos').innerHTML = lista.length ? tabelaPedidos(lista, true) : '<p class="sub">Nenhum pedido encontrado.</p>';
+}
+
+function renderProdutos() {
+  const busca = ($('busca-produto').value || '').toLowerCase();
+  const lista = dados.produtos.filter((p) => p.nome.toLowerCase().includes(busca));
+  $('lista-produtos').innerHTML = lista.length
+    ? '<table><tr><th>Produto</th><th>Preço</th><th>Quantidade</th><th>Mínimo</th><th>Ações</th></tr>' + lista.map((p) => {
+        const baixo = Number(p.quantidade) <= Number(p.estoqueMinimo);
+        return '<tr><td><strong>' + esc(p.nome) + '</strong></td><td>' + moeda(p.preco) + '</td>' +
+          '<td>' + p.quantidade + ' un.' + (baixo ? ' <span class="badge b-baixo">estoque baixo</span>' : '') + '</td><td>' + p.estoqueMinimo + ' un.</td>' +
+          '<td><div class="linha"><button class="btn sec pequeno" data-entrada="' + p.id + '">+ Entrada</button>' +
+          '<button class="btn sec pequeno" data-editar-produto="' + p.id + '">Editar</button>' +
+          '<button class="btn perigo pequeno" data-excluir-produto="' + p.id + '">Excluir</button></div></td></tr>';
+      }).join('') + '</table>'
+    : '<p class="sub">Nenhum produto encontrado.</p>';
+}
+
+// ---------- Ações (demo local ou Apps Script) ----------
+async function executar(corpo, aplicarDemo, msgOk) {
+  if (MODO_DEMO) { aplicarDemo(); salvarDemo(); renderizarTudo(); toast(msgOk); return true; }
+  try {
+    const r = await apiPost(corpo);
+    if (!r.ok) { toast('Erro: ' + (r.erro || 'não foi possível salvar')); return false; }
+    dados = r.dados; renderizarTudo(); toast(msgOk); return true;
+  } catch (e) { toast('Erro de conexão com a planilha.'); return false; }
+}
+
+function ajustarEstoqueDemo(pedido, sinal) {
+  dados.itens.filter((i) => i.pedidoId === pedido.id).forEach((i) => {
+    const prod = dados.produtos.find((p) => p.id === i.produtoId);
+    if (prod) prod.quantidade = Math.max(0, Number(prod.quantidade) + sinal * Number(i.quantidade));
+  });
+}
+async function mudarStatus(pedidoId, novoStatus) {
+  const pedido = dados.pedidos.find((p) => p.id === pedidoId);
+  if (!pedido) return;
+  if (!confirm('Mudar o pedido de ' + pedido.clienteNome + ' para "' + novoStatus + '"?')) return;
+  await executar({ acao: 'atualizarStatusPedido', id: pedidoId, status: novoStatus }, () => {
+    if (novoStatus === 'Entregue' && pedido.status !== 'Entregue') ajustarEstoqueDemo(pedido, -1);
+    if (pedido.status === 'Entregue' && novoStatus !== 'Entregue') ajustarEstoqueDemo(pedido, +1);
+    pedido.status = novoStatus;
+  }, novoStatus === 'Entregue' ? 'Pedido entregue e estoque atualizado!' : 'Status atualizado.');
+}
+
+// ---------- Formulários ----------
+function abrirCliente(c) {
+  $('titulo-cliente').textContent = c ? 'Editar cliente' : 'Novo cliente';
+  $('c-id').value = c ? c.id : ''; $('c-nome').value = c ? c.nome : '';
+  $('c-telefone').value = c ? (c.telefone || '') : ''; $('c-email').value = c ? (c.email || '') : '';
+  $('c-endereco').value = c ? (c.endereco || '') : ''; $('c-obs').value = c ? (c.observacoes || '') : '';
+  $('dlg-cliente').showModal();
+}
+async function salvarCliente(ev) {
+  ev.preventDefault();
+  const cliente = { id: $('c-id').value || uid(), nome: $('c-nome').value.trim(), telefone: $('c-telefone').value.trim(), email: $('c-email').value.trim(), endereco: $('c-endereco').value.trim(), observacoes: $('c-obs').value.trim() };
+  if (!cliente.nome) return;
+  const ok = await executar({ acao: 'salvarCliente', cliente }, () => {
+    const i = dados.clientes.findIndex((c) => c.id === cliente.id);
+    if (i >= 0) dados.clientes[i] = Object.assign({}, dados.clientes[i], cliente);
+    else dados.clientes.push(Object.assign({ criadoEm: new Date().toISOString() }, cliente));
+  }, 'Cliente salvo!');
+  if (ok) $('dlg-cliente').close();
+}
+function abrirProduto(p) {
+  $('titulo-produto').textContent = p ? 'Editar produto' : 'Novo produto';
+  $('p-id').value = p ? p.id : ''; $('p-nome').value = p ? p.nome : '';
+  $('p-preco').value = p ? p.preco : 0; $('p-qtd').value = p ? p.quantidade : 0; $('p-min').value = p ? p.estoqueMinimo : 5;
+  $('dlg-produto').showModal();
+}
+async function salvarProduto(ev) {
+  ev.preventDefault();
+  const produto = { id: $('p-id').value || uid(), nome: $('p-nome').value.trim(), preco: Number($('p-preco').value || 0), quantidade: Number($('p-qtd').value || 0), estoqueMinimo: Number($('p-min').value || 0) };
+  if (!produto.nome) return;
+  const ok = await executar({ acao: 'salvarProduto', produto }, () => {
+    const i = dados.produtos.findIndex((p) => p.id === produto.id);
+    if (i >= 0) dados.produtos[i] = produto; else dados.produtos.push(produto);
+  }, 'Produto salvo!');
+  if (ok) $('dlg-produto').close();
+}
+
+function linhaItem() {
+  const div = document.createElement('div'); div.className = 'item-pedido';
+  div.innerHTML = '<select class="item-produto">' + dados.produtos.map((p) => '<option value="' + p.id + '">' + esc(p.nome) + ' — ' + moeda(p.preco) + ' (' + p.quantidade + ' un.)</option>').join('') + '</select>' +
+    '<input class="item-qtd" type="number" min="1" value="1">' +
+    '<button type="button" class="btn perigo pequeno item-remover">✕</button>';
+  div.querySelector('.item-remover').onclick = () => { div.remove(); atualizarTotalPedido(); };
+  div.querySelector('.item-produto').onchange = atualizarTotalPedido;
+  div.querySelector('.item-qtd').oninput = atualizarTotalPedido;
+  return div;
+}
+function itensDoFormulario() {
+  return [...document.querySelectorAll('.item-pedido')].map((div) => {
+    const produtoId = div.querySelector('.item-produto').value;
+    const produto = dados.produtos.find((p) => p.id === produtoId);
+    const quantidade = Math.max(1, Number(div.querySelector('.item-qtd').value || 1));
+    return { produtoId, produtoNome: produto ? produto.nome : '', quantidade, precoUnitario: produto ? Number(produto.preco) : 0 };
+  }).filter((i) => i.produtoId);
+}
+function atualizarTotalPedido() {
+  const total = itensDoFormulario().reduce((s, i) => s + i.quantidade * i.precoUnitario, 0);
+  $('ped-total').textContent = moeda(total);
+}
+function abrirPedido() {
+  if (!dados.clientes.length || !dados.produtos.length) { toast('Cadastre ao menos um cliente e um produto antes.'); return; }
+  $('ped-cliente').innerHTML = dados.clientes.map((c) => '<option value="' + c.id + '">' + esc(c.nome) + '</option>').join('');
+  $('ped-itens').innerHTML = ''; $('ped-itens').appendChild(linhaItem());
+  atualizarTotalPedido(); $('dlg-pedido').showModal();
+}
+async function salvarPedido(ev) {
+  ev.preventDefault();
+  const cliente = dados.clientes.find((c) => c.id === $('ped-cliente').value);
+  const itens = itensDoFormulario();
+  if (!cliente || !itens.length) { toast('Escolha o cliente e ao menos um item.'); return; }
+  const pedido = { id: uid(), clienteId: cliente.id, clienteNome: cliente.nome, pagamento: $('ped-pagamento').value, status: $('ped-status').value, total: itens.reduce((s, i) => s + i.quantidade * i.precoUnitario, 0) };
+  const ok = await executar({ acao: 'criarPedido', pedido, itens }, () => {
+    dados.pedidos.push(Object.assign({ criadoEm: new Date().toISOString() }, pedido));
+    itens.forEach((i) => dados.itens.push(Object.assign({ id: uid(), pedidoId: pedido.id }, i)));
+    if (pedido.status === 'Entregue') ajustarEstoqueDemo(pedido, -1);
+  }, 'Pedido criado!');
+  if (ok) $('dlg-pedido').close();
+}
+
+function historico(clienteId) {
+  const cliente = dados.clientes.find((c) => c.id === clienteId);
+  const pedidos = dados.pedidos.filter((p) => p.clienteId === clienteId).sort((a, b) => new Date(b.criadoEm) - new Date(a.criadoEm));
+  const total = pedidos.filter((p) => p.status !== 'Cancelado').reduce((s, p) => s + Number(p.total || 0), 0);
+  $('hist-titulo').textContent = 'Histórico de ' + (cliente ? cliente.nome : '');
+  $('hist-conteudo').innerHTML = '<p class="sub">' + pedidos.length + ' pedido(s) · total comprado: <strong>' + moeda(total) + '</strong></p>' +
+    (pedidos.length ? tabelaPedidos(pedidos, false) : '<p class="sub">Nenhum pedido ainda.</p>');
+  $('dlg-historico').showModal();
+}
+
+// ---------- Eventos ----------
+document.addEventListener('DOMContentLoaded', () => {
+  if (MODO_DEMO) $('aviso-demo-senha').classList.remove('escondido');
+  $('btn-entrar').onclick = entrar;
+  $('senha').addEventListener('keydown', (e) => { if (e.key === 'Enter') entrar(); });
+  $('btn-sair').onclick = () => { sessionStorage.removeItem('senhaSistema'); location.reload(); };
+  $('btn-atualizar').onclick = atualizar;
+  document.querySelectorAll('nav.abas button').forEach((b) => {
+    b.onclick = () => {
+      document.querySelectorAll('nav.abas button').forEach((x) => x.classList.remove('ativa'));
+      b.classList.add('ativa');
+      ['painel', 'clientes', 'pedidos', 'estoque'].forEach((a) => $('aba-' + a).classList.toggle('escondido', a !== b.dataset.aba));
+    };
+  });
+  $('busca-cliente').oninput = renderClientes;
+  $('busca-produto').oninput = renderProdutos;
+  $('filtro-status').onchange = renderPedidos;
+  $('btn-novo-cliente').onclick = () => abrirCliente(null);
+  $('btn-novo-produto').onclick = () => abrirProduto(null);
+  $('btn-novo-pedido').onclick = abrirPedido;
+  $('btn-add-item').onclick = () => { $('ped-itens').appendChild(linhaItem()); atualizarTotalPedido(); };
+  $('form-cliente').addEventListener('submit', salvarCliente);
+  $('form-produto').addEventListener('submit', salvarProduto);
+  $('form-pedido').addEventListener('submit', salvarPedido);
+  document.body.addEventListener('click', async (e) => {
+    const alvo = e.target.closest('button'); if (!alvo) return;
+    if (alvo.dataset.status) { const [id, status] = alvo.dataset.status.split('|'); mudarStatus(id, status); }
+    if (alvo.dataset.editarCliente) abrirCliente(dados.clientes.find((c) => c.id === alvo.dataset.editarCliente));
+    if (alvo.dataset.editarProduto) abrirProduto(dados.produtos.find((p) => p.id === alvo.dataset.editarProduto));
+    if (alvo.dataset.historico) historico(alvo.dataset.historico);
+    if (alvo.dataset.excluirCliente && confirm('Excluir este cliente?')) {
+      const id = alvo.dataset.excluirCliente;
+      executar({ acao: 'excluirCliente', id }, () => { dados.clientes = dados.clientes.filter((c) => c.id !== id); }, 'Cliente excluído.');
+    }
+    if (alvo.dataset.excluirProduto && confirm('Excluir este produto?')) {
+      const id = alvo.dataset.excluirProduto;
+      executar({ acao: 'excluirProduto', id }, () => { dados.produtos = dados.produtos.filter((p) => p.id !== id); }, 'Produto excluído.');
+    }
+    if (alvo.dataset.entrada) {
+      const produto = dados.produtos.find((p) => p.id === alvo.dataset.entrada);
+      const qtd = Number(prompt('Quantas unidades entraram de "' + produto.nome + '"?', '10'));
+      if (qtd > 0) {
+        const atualizado = Object.assign({}, produto, { quantidade: Number(produto.quantidade) + qtd });
+        executar({ acao: 'salvarProduto', produto: atualizado }, () => { produto.quantidade = atualizado.quantidade; }, 'Entrada registrada!');
+      }
+    }
+  });
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+});

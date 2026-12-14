@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#07070a"/>
+  <circle cx="256" cy="256" r="190" fill="none" stroke="#f5a600" stroke-width="14"/>
+  <circle cx="256" cy="256" r="158" fill="none" stroke="#f5be3c" stroke-width="4" stroke-dasharray="10 14"/>
+  <text x="256" y="248" text-anchor="middle" font-family="Arial, sans-serif" font-size="104" font-weight="900" fill="#f5a600">MRL</text>
+  <text x="256" y="318" text-anchor="middle" font-family="Arial, sans-serif" font-size="44" font-weight="700" letter-spacing="8" fill="#ffffff">MARQUES</text>
+  <circle cx="116" cy="150" r="10" fill="#f5a600"/>
+  <circle cx="396" cy="150" r="10" fill="#f5a600"/>
+  <circle cx="116" cy="366" r="10" fill="#f5a600"/>
+  <circle cx="396" cy="366" r="10" fill="#f5a600"/>
+</svg>

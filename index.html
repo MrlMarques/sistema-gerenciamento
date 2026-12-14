@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Sistema de gerenciamento de clientes, pedidos e estoque — MRL Marques">
+<meta name="theme-color" content="#0a0a0a">
+<title>Sistema de Gerenciamento — MRL Marques</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="manifest" href="manifest.json">
+<style>
+:root{--amarelo:#f5a600;--dourado:#f5be3c;--fundo:#07070a;--card:#121218;--card2:#1a1a22;--texto:#f5f5f7;--muted:#b9b9c4;--borda:#2a2a35;--verde:#22c55e;--vermelho:#ef4444;--azul:#3b82f6}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(900px 500px at 80% -10%,rgba(245,166,0,.18),transparent),var(--fundo);color:var(--texto)}
+header{position:sticky;top:0;z-index:10;background:rgba(7,7,10,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--borda);padding:14px 18px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.logo{width:46px;height:46px;border:2px solid var(--amarelo);border-radius:50%;display:grid;place-items:center;font-weight:900;color:var(--amarelo);font-size:15px}
+h1{font-size:19px;margin:0}h1 span{color:var(--amarelo)}.sub{color:var(--muted);font-size:13px}
+main{max-width:1150px;margin:0 auto;padding:18px}
+nav.abas{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 18px}
+nav.abas button{background:var(--card);color:var(--texto);border:1px solid var(--borda);border-radius:999px;padding:10px 18px;font-weight:700;cursor:pointer}
+nav.abas button.ativa{background:linear-gradient(135deg,var(--dourado),var(--amarelo));color:#111;border-color:transparent}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--borda);border-radius:18px;padding:18px}
+.card h3{margin:0 0 6px;font-size:14px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.valor{font-size:30px;font-weight:900}.valor small{font-size:14px;color:var(--muted)}
+.alerta{border-color:var(--amarelo)}
+table{width:100%;border-collapse:collapse}th,td{padding:10px 8px;border-bottom:1px solid var(--borda);text-align:left;font-size:14px;vertical-align:top}
+th{color:var(--muted);font-size:12px;text-transform:uppercase}
+.btn{background:linear-gradient(135deg,var(--dourado),var(--amarelo));color:#111;border:0;border-radius:12px;padding:11px 18px;font-weight:800;cursor:pointer}
+.btn.sec{background:var(--card2);color:var(--texto);border:1px solid var(--borda)}
+.btn.perigo{background:transparent;color:var(--vermelho);border:1px solid var(--vermelho)}
+.btn.pequeno{padding:7px 12px;font-size:13px;border-radius:9px}
+input,select,textarea{width:100%;background:#0d0d12;color:var(--texto);border:1px solid var(--borda);border-radius:11px;padding:11px 12px;font-size:15px}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--amarelo);border-color:transparent}
+label{display:block;font-size:13px;color:var(--muted);margin:12px 0 5px;font-weight:700}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 14px}
+.linha{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.espaco{flex:1}
+.badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:800}
+.b-pendente{background:rgba(245,166,0,.18);color:var(--dourado)}.b-andamento{background:rgba(59,130,246,.18);color:#93c5fd}
+.b-entregue{background:rgba(34,197,94,.18);color:#86efac}.b-cancelado{background:rgba(239,68,68,.18);color:#fca5a5}
+.b-baixo{background:rgba(239,68,68,.18);color:#fca5a5}
+.escondido{display:none!important}
+#tela-senha{min-height:100dvh;display:grid;place-items:center;padding:20px}
+.caixa-senha{width:min(420px,100%);background:var(--card);border:1px solid var(--amarelo);border-radius:24px;padding:30px;text-align:center}
+.caixa-senha .logo{margin:0 auto 14px;width:76px;height:76px;font-size:24px}
+.aviso-demo{background:rgba(245,166,0,.14);border:1px solid var(--amarelo);color:var(--dourado);border-radius:14px;padding:12px 16px;margin-bottom:16px;font-weight:700}
+dialog{background:var(--card);color:var(--texto);border:1px solid var(--amarelo);border-radius:20px;width:min(640px,94vw);max-height:92dvh;overflow:auto}
+dialog::backdrop{background:rgba(0,0,0,.7)}
+.item-pedido{display:grid;grid-template-columns:1fr 90px 44px;gap:8px;margin-top:8px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#111;border:1px solid var(--amarelo);color:var(--texto);padding:13px 20px;border-radius:14px;font-weight:700;z-index:50;box-shadow:0 10px 40px rgba(0,0,0,.6)}
+footer{text-align:center;color:var(--muted);padding:28px 16px;font-size:13px}footer a{color:var(--dourado)}
+@media(max-width:640px){th:nth-child(4),td:nth-child(4){display:none}.valor{font-size:24px}}
+</style>
+</head>
+<body>
+<section id="tela-senha">
+  <div class="caixa-senha">
+    <div class="logo">MRL</div>
+    <h1>MRL <span>Marques</span></h1>
+    <p class="sub">Sistema de Gerenciamento<br>Clientes · Pedidos · Estoque</p>
+    <div id="aviso-demo-senha" class="aviso-demo escondido">Modo demonstração: entre com qualquer senha para testar.</div>
+    <label for="senha" style="text-align:left">Senha de acesso</label>
+    <input id="senha" type="password" autocomplete="current-password" placeholder="Digite a senha">
+    <p id="erro-senha" style="color:var(--vermelho);min-height:20px"></p>
+    <button class="btn" id="btn-entrar" style="width:100%">Entrar</button>
+  </div>
+</section>
+
+<div id="app" class="escondido">
+<header>
+  <div class="logo">MRL</div>
+  <div><h1>Sistema de <span>Gerenciamento</span></h1><div class="sub">Clientes · Pedidos · Estoque — MRL Marques</div></div>
+  <div class="espaco"></div>
+  <button class="btn sec pequeno" id="btn-atualizar">Atualizar</button>
+  <button class="btn sec pequeno" id="btn-sair">Sair</button>
+</header>
+<main>
+  <div id="aviso-demo" class="aviso-demo escondido">Modo demonstração com dados de exemplo. Configure a URL do Apps Script em js/app.js para ligar na planilha real.</div>
+  <nav class="abas">
+    <button data-aba="painel" class="ativa">Painel</button>
+    <button data-aba="clientes">Clientes</button>
+    <button data-aba="pedidos">Pedidos</button>
+    <button data-aba="estoque">Estoque</button>
+  </nav>
+
+  <section id="aba-painel">
+    <div class="grid" id="indicadores"></div>
+    <div class="card" style="margin-top:16px"><h3>Últimos pedidos</h3><div id="ultimos-pedidos"></div></div>
+    <div class="card alerta" style="margin-top:16px"><h3>⚠ Estoque baixo</h3><div id="estoque-baixo"></div></div>
+  </section>
+
+  <section id="aba-clientes" class="escondido">
+    <div class="linha"><input id="busca-cliente" placeholder="Buscar cliente pelo nome ou telefone..." style="max-width:420px"><div class="espaco"></div><button class="btn" id="btn-novo-cliente">+ Novo cliente</button></div>
+    <div class="card" style="margin-top:14px;overflow-x:auto"><div id="lista-clientes"></div></div>
+  </section>
+
+  <section id="aba-pedidos" class="escondido">
+    <div class="linha">
+      <select id="filtro-status" style="max-width:240px"><option value="">Todos os status</option><option>Pendente</option><option>Em andamento</option><option>Entregue</option><option>Cancelado</option></select>
+      <div class="espaco"></div><button class="btn" id="btn-novo-pedido">+ Novo pedido</button>
+    </div>
+    <div class="card" style="margin-top:14px;overflow-x:auto"><div id="lista-pedidos"></div></div>
+  </section>
+
+  <section id="aba-estoque" class="escondido">
+    <div class="linha"><input id="busca-produto" placeholder="Buscar produto..." style="max-width:420px"><div class="espaco"></div><button class="btn" id="btn-novo-produto">+ Novo produto</button></div>
+    <div class="card" style="margin-top:14px;overflow-x:auto"><div id="lista-produtos"></div></div>
+  </section>
+</main>
+<footer>Sistema desenvolvido por <strong>MRL Marques</strong> · <a href="https://wa.me/5512991421077" target="_blank" rel="noopener">WhatsApp (12) 99142-1077</a></footer>
+</div>
+
+<dialog id="dlg-cliente"><form method="dialog" id="form-cliente">
+  <h2 id="titulo-cliente">Novo cliente</h2><input type="hidden" id="c-id">
+  <label>Nome *</label><input id="c-nome" required>
+  <div class="form-grid"><div><label>Telefone / WhatsApp</label><input id="c-telefone" inputmode="tel" placeholder="(12) 99999-9999"></div>
+  <div><label>E-mail</label><input id="c-email" type="email"></div></div>
+  <label>Endereço</label><input id="c-endereco">
+  <label>Observações</label><textarea id="c-obs" rows="2"></textarea>
+  <div class="linha" style="margin-top:18px"><button class="btn sec" value="cancelar" formnovalidate>Cancelar</button><div class="espaco"></div><button class="btn" id="btn-salvar-cliente" value="salvar">Salvar cliente</button></div>
+</form></dialog>
+
+<dialog id="dlg-produto"><form method="dialog" id="form-produto">
+  <h2 id="titulo-produto">Novo produto</h2><input type="hidden" id="p-id">
+  <label>Nome do produto *</label><input id="p-nome" required>
+  <div class="form-grid">
+    <div><label>Preço (R$)</label><input id="p-preco" type="number" step="0.01" min="0" value="0"></div>
+    <div><label>Quantidade em estoque</label><input id="p-qtd" type="number" step="1" min="0" value="0"></div>
+    <div><label>Estoque mínimo (alerta)</label><input id="p-min" type="number" step="1" min="0" value="5"></div>
+  </div>
+  <div class="linha" style="margin-top:18px"><button class="btn sec" value="cancelar" formnovalidate>Cancelar</button><div class="espaco"></div><button class="btn" id="btn-salvar-produto" value="salvar">Salvar produto</button></div>
+</form></dialog>
+
+<dialog id="dlg-pedido"><form method="dialog" id="form-pedido">
+  <h2>Novo pedido</h2>
+  <label>Cliente *</label><select id="ped-cliente" required></select>
+  <label>Itens do pedido</label><div id="ped-itens"></div>
+  <button type="button" class="btn sec pequeno" id="btn-add-item" style="margin-top:10px">+ Adicionar item</button>
+  <div class="form-grid">
+    <div><label>Forma de pagamento</label><select id="ped-pagamento"><option>Pix</option><option>Cartão de crédito</option><option>Cartão de débito</option><option>Dinheiro</option><option>Boleto</option></select></div>
+    <div><label>Status inicial</label><select id="ped-status"><option>Pendente</option><option>Em andamento</option><option>Entregue</option></select></div>
+  </div>
+  <p style="font-size:20px">Total: <strong id="ped-total">R$ 0,00</strong></p>
+  <div class="linha"><button class="btn sec" value="cancelar" formnovalidate>Cancelar</button><div class="espaco"></div><button class="btn" id="btn-salvar-pedido" value="salvar">Criar pedido</button></div>
+</form></dialog>
+
+<dialog id="dlg-historico"><h2 id="hist-titulo">Histórico</h2><div id="hist-conteudo"></div>
+<form method="dialog"><div class="linha" style="margin-top:16px"><div class="espaco"></div><button class="btn sec">Fechar</button></div></form></dialog>
+
+<script src="js/app.js?v=1"></script>
+</body>
+</html>
