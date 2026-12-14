@@ -1,7 +1,7 @@
 // Sistema de Gerenciamento — MRL Marques
 // Cole aqui a URL /exec do Apps Script para ligar na planilha real.
 // Vazia = modo demonstração com dados de exemplo salvos no navegador.
-const URL_PLANILHA = '';
+const URL_PLANILHA = 'https://script.google.com/macros/s/AKfycbwxQG1kRJy7E0MC1mt0siSodxaDaC1XYyH3m1VN5XixxSDLOZFKevlIprVytPUCcfENdQ/exec';
 
 const MODO_DEMO = !URL_PLANILHA;
 let senha = sessionStorage.getItem('senhaSistema') || '';
