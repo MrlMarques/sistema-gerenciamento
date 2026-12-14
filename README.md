@@ -1,109 +1,185 @@
-# Sistema de Gerenciamento — MRL Marques
+<div align="center">
 
-Sistema completo de **clientes, pedidos e estoque** para pequenos negócios, em formato de aplicativo (PWA) instalável no celular e no computador, com banco de dados em **Google Sheets** via **Apps Script** — sem mensalidade de plataforma.
+# 🖤💛 Sistema de Gerenciamento — MRL Marques
 
-> Desenvolvido por **Murilo Marques (MRL Marques)** · WhatsApp [(12) 99142-1077](https://wa.me/5512991421077)
+### Clientes · Pedidos · Estoque, em um aplicativo instalável no celular e no computador
+
+[![Sistema ao vivo](https://img.shields.io/badge/▶_Sistema_ao_vivo-mrlmarques.github.io-f5a600?style=for-the-badge)](https://mrlmarques.github.io/sistema-gerenciamento/)
+[![Demonstração](https://img.shields.io/badge/👀_Ver_demonstração-sem_senha-111111?style=for-the-badge)](https://mrlmarques.github.io/sistema-gerenciamento/)
+[![WhatsApp](https://img.shields.io/badge/WhatsApp-(12)_99142--1077-25D366?style=for-the-badge)](https://wa.me/5512991421077)
+
+| | |
+|---|---|
+| 🌐 **Sistema ao vivo** | [mrlmarques.github.io/sistema-gerenciamento](https://mrlmarques.github.io/sistema-gerenciamento/) |
+| 👀 **Demonstração pública** | Abra o link acima e toque em **“Ver demonstração”** — sem senha, com dados fictícios |
+| 💬 **Contato** | [WhatsApp (12) 99142-1077](https://wa.me/5512991421077) |
+
+</div>
+
+---
+
+## Visão geral
+
+Sistema completo de gestão para pequenos comércios: cadastre **clientes**, registre **pedidos** com desconto e frete, controle o **estoque** com baixa automática na entrega e acompanhe as **vendas** em relatório por período — tudo em uma interface preta e dourada, responsiva, com cara de aplicativo nativo no celular (barra de abas inferior, deslizar entre abas, botão flutuante) e tabelas completas no computador.
+
+Os dados ficam em uma **planilha Google do próprio negócio**, ligada ao sistema por uma ponte em Google Apps Script. O dono enxerga e confere tudo abrindo a planilha, sem depender de painel fechado de terceiros.
+
+**Como funciona, em 3 passos:**
+
+1. 📱 O usuário acessa pelo link e instala como aplicativo (PWA), sem loja de apps.
+2. 🔐 Entra com a senha do sistema e trabalha normalmente: clientes, pedidos e estoque.
+3. 📊 Cada ação grava na planilha Google do negócio, em tempo real.
+
+---
+
+## 👀 Modo demonstração pública
+
+Na tela de acesso, o botão **“Ver demonstração”** abre o sistema completo **sem senha**, com dados fictícios de um pequeno comércio (clientes, produtos, pedidos em todos os status, movimentações e relatório com valores).
+
+- Todas as funcionalidades funcionam na demonstração: cadastrar, criar pedido com busca de produto/desconto/frete, entregar com baixa de estoque, relatório, exportação, impressão, busca global e navegação por gestos.
+- Os dados da demonstração vivem **somente no navegador de quem visita** — nunca chamam a ponte do Apps Script e **nunca tocam na planilha real**.
+- Um selo “Modo demonstração” fica visível no topo, com atalho para o WhatsApp comercial.
+- O acesso real continua protegido pela senha, como sempre.
+
+É a vitrine viva do sistema: o cliente em potencial experimenta antes de contratar.
+
+---
 
 ## Funcionalidades
 
-### Painel
-- Faturamento do mês, pedidos do mês, pedidos pendentes e total de clientes
-- **Relatório de vendas** por período (Hoje, Últimos 7 dias, Este mês, Mês anterior), considerando os pedidos **entregues**: faturamento, nº de pedidos, ticket médio, produtos mais vendidos (top 5) e vendas por forma de pagamento, com gráficos de barras
-- Últimos pedidos e alerta de produtos em estoque baixo
-- **Exportação**: CSV das vendas do período selecionado, CSV de clientes (separador `;`, valores em formato brasileiro, abre no Excel/Sheets) e impressão do resumo do período
+### 📊 Painel e relatório de vendas
+- Indicadores do mês: faturamento, pedidos (com pendentes), clientes e produtos em estoque baixo.
+- Relatório de vendas por período — **Hoje / Últimos 7 dias / Este mês / Mês anterior**: faturamento de pedidos entregues, quantidade de pedidos, ticket médio, produtos mais vendidos (top 5) e vendas por forma de pagamento, com gráficos de barras.
+- Exportação em **CSV** (vendas do período e clientes, prontos para Excel/Google Sheets) e **impressão do resumo** do período.
+- Últimos pedidos e alerta de estoque baixo logo na abertura.
 
-### Clientes
-- Cadastro, edição, exclusão e busca por nome ou telefone
-- Histórico de pedidos e total comprado por cliente
-- Botão direto para o WhatsApp do cliente
+### 👥 Clientes
+- Cadastro completo: nome, telefone/WhatsApp com **máscara automática** `(DD) 9XXXX-XXXX`, e-mail, endereço e observações.
+- Busca por nome ou telefone, botão direto de **WhatsApp**, **histórico de pedidos** com total comprado, editar e excluir.
 
-### Pedidos
-- Novo pedido com vários itens (busca do produto pelo nome), forma de pagamento, **desconto e frete** com total recalculado ao vivo (subtotal − desconto + frete)
-- Status: Pendente → Em andamento → Entregue (ou Cancelado/Reabrir)
-- **Baixa automática no estoque ao entregar** e devolução ao reabrir/cancelar um pedido entregue
-- Filtro por status
-- **Comprovante imprimível** em cada pedido (cliente, descrição dos itens, desconto, frete, total, pagamento, status e data), em formato limpo para A4 ou impressora térmica
+### 🛒 Pedidos
+- Novo pedido com **busca de produto pelo nome** (sugestões com preço e estoque, sem diferenciar acentos), múltiplos itens, forma de pagamento e status inicial.
+- **Desconto e frete** com resumo ao vivo: Subtotal − Desconto + Frete = Total.
+- Fluxo de status **Pendente → Em andamento → Entregue / Cancelado**, com reabertura.
+- **Baixa automática de estoque** ao entregar e devolução ao reabrir/cancelar.
+- **Comprovante imprimível** por pedido: cabeçalho MRL Marques, dados do cliente, descrição dos itens, desconto, frete, total, pagamento e data — em largura para folha A4 e impressora térmica.
+- Filtro por status.
 
-### Estoque
-- Cadastro de produtos com preço, quantidade e estoque mínimo
-- Alerta visual de estoque baixo, botão de **entrada** de mercadoria e botão de **saída manual** (perda, uso interno, ajuste), sem deixar o estoque negativo
-- **Histórico de movimentações do estoque**: cada entrada/saída manual (com motivo), baixa por pedido entregue, devolução por reabertura/cancelamento, estoque inicial e ajuste manual ficam registrados com data/hora, quantidade (+/−), estoque resultante e referência, com filtro por produto
+### 📦 Estoque e movimentações
+- Produtos com preço, quantidade e estoque mínimo, com **alerta visual de estoque baixo**.
+- **Entrada** e **saída manual** (com motivo: perda, uso interno, ajuste), sem deixar o estoque ficar negativo.
+- **Histórico de movimentações**: cada entrada, saída, baixa por pedido, devolução, estoque inicial e ajuste manual registrado com data/hora, quantidade +/−, estoque resultante e referência — com filtro por produto.
 
-### Acesso e demonstração
-- Tela de senha validada no Apps Script (a senha fica nas Propriedades do Script, nunca no código)
-- **Modo demonstração**: enquanto a URL do Apps Script não é configurada, o sistema abre com dados de exemplo salvos no navegador — ideal para apresentar a possíveis clientes
-- PWA instalável, responsivo e com funcionamento offline da interface
-- **Visual profissional MRL Marques**: animação de entrada, ícones próprios dourados, tela de senha elaborada, avisos toast de sucesso/erro, botão flutuante "+" de ação rápida, **barra de abas fixa na parte inferior do celular** (estilo aplicativo, com área segura do iPhone) **esqueletos de carregamento** com brilho dourado enquanto os dados são buscados na planilha, **deslizar entre abas** com gesto horizontal no celular e **busca global** no cabeçalho que encontra cliente, pedido e produto de uma vez e leva direto ao registro destacado
+### ✨ Experiência e responsividade
+- **Animação de entrada** e tela de acesso na identidade MRL Marques (preto e dourado).
+- **Ícones próprios** em SVG dourado nas abas, botões e indicadores.
+- No celular: **barra de abas fixa inferior** estilo aplicativo, **deslizar entre abas**, **botão flutuante “+”**, registros em cartões empilhados sem corte lateral e campos sem zoom automático no iPhone.
+- **Busca global** no cabeçalho: encontra cliente, pedido ou produto de uma vez e destaca o registro.
+- **Esqueletos de carregamento** com brilho dourado enquanto os dados vêm da planilha.
+- **Avisos na tela (toasts)** ao salvar, excluir e atualizar — sem alertas do navegador.
+- Instalável como **PWA** no celular e no computador, com ícone próprio.
 
-## Arquitetura
+---
+
+## Arquitetura e integração
 
 ```mermaid
 flowchart LR
-  A[PWA no GitHub Pages] -->|senha + ações| B[Apps Script<br/>Aplicativo da Web]
-  B --> C[(Google Sheets<br/>Clientes · Produtos<br/>Pedidos · ItensPedido · Movimentacoes)]
-  A -->|botão| D[WhatsApp do cliente]
+    U[📱 Usuário<br/>celular ou computador] --> PWA[🌐 PWA no GitHub Pages<br/>HTML · CSS · JavaScript]
+    PWA -->|senha + dados em JSON| GAS[⚙️ Google Apps Script<br/>ponte / API]
+    GAS --> SHEETS[(📊 Google Sheets<br/>banco de dados do negócio)]
+    PWA -.->|modo demonstração<br/>só no navegador| DEMO[👀 Dados fictícios<br/>localStorage]
+    PWA -->|botão WhatsApp| WA[💬 WhatsApp do cliente]
 ```
 
-- **Front-end**: HTML, CSS e JavaScript puro, hospedado no GitHub Pages
-- **Ponte/API**: Google Apps Script (`apps-script/Codigo.gs`)
-- **Banco de dados**: planilha Google Sheets **na conta do cliente** — os dados são dele, no Drive dele
+- **Front-end (PWA):** páginas e lógica hospedadas no GitHub Pages, publicadas a cada atualização do repositório. O mesmo link serve celular e computador.
+- **Ponte (Apps Script):** recebe as requisições do PWA, confere a senha, lê e grava na planilha com trava de concorrência (`LockService`) para não corromper registros em acessos simultâneos.
+- **Banco de dados (Google Sheets):** planilha na conta Google do negócio, com abas organizadas e formatadas. Fácil de auditar, exportar e fazer backup.
+- **Demonstração:** roda inteiramente no navegador do visitante, isolada dos dados reais.
 
-## Banco de dados (abas da planilha)
+### Ações da ponte (Apps Script)
 
-| Aba | Colunas |
-| --- | --- |
-| `Clientes` | ID, Nome, Telefone, Email, Endereco, Observacoes, CriadoEm |
-| `Produtos` | ID, Nome, Preco, Quantidade, EstoqueMinimo |
-| `Pedidos` | ID, ClienteId, ClienteNome, Total, Pagamento, Status, CriadoEm, Desconto, Frete |
-| `ItensPedido` | ID, PedidoId, ProdutoId, ProdutoNome, Quantidade, PrecoUnitario |
-| `Movimentacoes` | ID, Data, ProdutoId, ProdutoNome, Tipo, Quantidade, EstoqueResultante, Referencia |
+| Ação | Tipo | Descrição |
+|---|---|---|
+| `?acao=dados&chave=…` | GET | Devolve clientes, produtos, pedidos, itens e movimentações (exige senha) |
+| `salvarCliente` / `excluirCliente` | POST | Cria, atualiza ou exclui cliente |
+| `salvarProduto` / `excluirProduto` | POST | Cria, atualiza ou exclui produto, registrando a movimentação de estoque |
+| `criarPedido` | POST | Grava pedido e itens; calcula o total com desconto e frete; baixa o estoque se já nascer entregue |
+| `atualizarStatusPedido` | POST | Muda o status e ajusta o estoque (baixa na entrega, devolução na reabertura/cancelamento) |
 
-Os nomes das abas precisam ficar exatamente assim (sem acento), pois o código procura por eles.
+---
 
-## Instalação passo a passo (conta Google do cliente)
+## Banco de dados (Google Sheets)
 
-1. Na conta Google **do cliente**, crie uma planilha nova no Google Sheets (o título pode ser, por exemplo, `Sistema de Gerenciamento — Banco de Dados`).
-2. Abra **Extensões → Apps Script**, apague o código de exemplo e cole todo o conteúdo de `apps-script/Codigo.gs`. Salve.
-3. Selecione a função `prepararPlanilha` e clique em **Executar** uma única vez. Autorize o acesso quando o Google pedir. As abas serão criadas e formatadas.
-4. Abra **Configurações do projeto (engrenagem) → Propriedades do script → Adicionar propriedade**: nome `SENHA_SISTEMA`, valor = a senha de acesso combinada com o cliente. Salve.
-5. Clique em **Implantar → Nova implantação → Aplicativo da Web**:
-   - Executar como: **Eu**
-   - Quem pode acessar: **Qualquer pessoa**
-   - Clique em **Implantar** e copie a URL que termina em `/exec`.
-6. No arquivo `js/app.js`, cole essa URL na constante `URL_PLANILHA`:
-   ```javascript
-   const URL_PLANILHA = 'https://script.google.com/macros/s/.../exec';
-   ```
-7. Publique no GitHub Pages (abaixo) e envie o link ao cliente. Ele entra com a senha e pode instalar como aplicativo: no celular, menu do navegador → **Adicionar à tela inicial**.
+A função `prepararPlanilha()` cria e formata todas as abas automaticamente — inclusive completando cabeçalhos novos em planilhas antigas, sem apagar dados.
 
-> Ao alterar o `Codigo.gs` depois, publique como **nova versão da mesma implantação** (Implantar → Gerenciar implantações → editar → Nova versão), para a URL `/exec` continuar a mesma.
+| Aba | Colunas | Para que serve |
+|---|---|---|
+| **Clientes** | ID, Nome, Telefone, Email, Endereco, Observacoes, CriadoEm | Cadastro de clientes |
+| **Produtos** | ID, Nome, Preco, Quantidade, EstoqueMinimo | Catálogo e estoque atual |
+| **Pedidos** | ID, ClienteId, ClienteNome, Total, Pagamento, Status, CriadoEm, Desconto, Frete | Pedidos e seus valores |
+| **ItensPedido** | ID, PedidoId, ProdutoId, ProdutoNome, Quantidade, PrecoUnitario | Itens de cada pedido |
+| **Movimentacoes** | ID, Data, ProdutoId, ProdutoNome, Tipo, Quantidade, EstoqueResultante, Referencia | Histórico completo do estoque |
 
-## Publicação no GitHub Pages
+Status de pedido: `Pendente`, `Em andamento`, `Entregue` e `Cancelado`.
 
-1. Crie um repositório público no GitHub (por exemplo, `sistema-gerenciamento`) e envie estes arquivos para a branch `main`.
-2. No repositório, abra **Settings → Pages**.
-3. Em **Build and deployment**, escolha **Deploy from a branch**, branch `main`, pasta `/ (root)`, e salve.
-4. Em poucos minutos o sistema fica no ar em `https://SEU-USUARIO.github.io/sistema-gerenciamento/`.
-5. Merges/commits na `main` atualizam o site automaticamente. Ao mudar o JavaScript, aumente o `?v=` do `app.js` no `index.html` e o `CACHE_NAME` no `sw.js` para forçar a atualização nos aparelhos.
+---
 
 ## Segurança
 
-- A senha de acesso vive apenas na propriedade `SENHA_SISTEMA` do Apps Script — nunca no código do site nem do script, mesmo com o repositório público.
-- Todas as leituras e gravações passam pela validação da senha no Apps Script.
-- Os dados ficam na conta Google do cliente; trocar a senha é só mudar o valor da propriedade.
+- 🔐 A senha de acesso fica **somente nas Propriedades do Script** do Apps Script (`SENHA_SISTEMA`) — nunca no código do site nem neste repositório público.
+- 👀 O modo demonstração **não tem acesso à planilha**: não conhece a senha, não chama a ponte e usa apenas dados fictícios no navegador do visitante.
+- 🏠 Os dados pertencem ao negócio: a planilha e o Apps Script são instalados **na conta Google do cliente**.
+- 🔁 Trocar a senha é só alterar a propriedade do script — vale na hora, sem republicar o site.
 
-## Estrutura do projeto
+---
 
-```
-index.html              Interface do sistema (abas Painel, Clientes, Pedidos, Estoque)
-js/app.js               Lógica do PWA + modo demonstração + URL_PLANILHA
-manifest.json           Configuração do aplicativo instalável
-sw.js                   Service worker (cache/offline)
-icon.svg                Ícone MRL Marques
-apps-script/Codigo.gs   API e banco de dados na planilha
-README.md               Esta vitrine
+## Tecnologias
+
+- **HTML, CSS e JavaScript** puros no front-end (sem framework), com ícones SVG próprios.
+- **PWA**: `manifest.json` + service worker com estratégia *network-first* (atualizações chegam sozinhas; cache só como reserva offline).
+- **Google Apps Script** como ponte/API e **Google Sheets** como banco de dados.
+- **GitHub Pages** para publicação do aplicativo.
+
+---
+
+## Estrutura do repositório
+
+```text
+sistema-gerenciamento/
+├── index.html            # Telas, estilos, ícones e diálogos
+├── js/
+│   └── app.js            # Lógica completa (abas, relatório, pedidos, estoque, demonstração)
+├── manifest.json         # Manifesto do PWA instalável
+├── sw.js                 # Service worker (cache e atualizações)
+├── icon.svg              # Ícone do aplicativo
+├── apps-script/
+│   └── Codigo.gs         # Ponte com a planilha (colar no Apps Script do cliente)
+└── README.md             # Esta vitrine
 ```
 
 ---
 
-**Murilo Marques (MRL Marques)** — sistemas de agendamento, gerenciamento, estacionamento, catálogos online, automações de planilhas com banco de dados integrado, automações n8n e aplicativos PWA.
+## Instalação na conta Google do cliente
+
+1. Crie uma planilha na conta Google do negócio (sugestão: “Banco de Dados de Gerenciamento”) e abra **Extensões → Apps Script**.
+2. Cole o conteúdo de `apps-script/Codigo.gs`, salve e execute **`prepararPlanilha()`** uma vez — ela cria e formata as abas Clientes, Produtos, Pedidos, ItensPedido e Movimentacoes.
+3. Em **Configurações do projeto → Propriedades do script**, crie a propriedade **`SENHA_SISTEMA`** com a senha de acesso (nunca coloque a senha no código).
+4. **Implantar → Nova implantação → Aplicativo da Web**: executar como “Eu”, acesso “Qualquer pessoa”. Copie a URL `/exec`.
+5. Cole a URL em `URL_PLANILHA` no `js/app.js` e publique. Pronto: o link do sistema passa a usar a planilha do cliente, protegido pela senha.
+6. Atualizações futuras do `Codigo.gs`: cole o código novo, salve, rode `prepararPlanilha()` se houver aba/coluna nova e publique como **nova versão da implantação existente** (a URL `/exec` continua a mesma).
+
+Para instalar no celular: abra o link no navegador → menu/compartilhar → **“Adicionar à tela de início”**.
+
+---
+
+<div align="center">
+
+### Quer um sistema assim para o seu negócio?
+
+**[💬 Chamar no WhatsApp — (12) 99142-1077](https://wa.me/5512991421077)**
+
+Desenvolvido por **Murilo Marques (MRL Marques)**
+Sistemas sob medida · Automações · Aplicativos PWA
+
+</div>

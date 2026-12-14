@@ -44,7 +44,11 @@ label{display:block;font-size:13px;color:var(--muted);margin:12px 0 5px;font-wei
 #tela-senha{min-height:100dvh;display:grid;place-items:center;padding:20px}
 .caixa-senha{width:min(420px,100%);background:var(--card);border:1px solid var(--amarelo);border-radius:24px;padding:30px;text-align:center}
 .caixa-senha .logo{margin:0 auto 14px;width:76px;height:76px;font-size:24px}
-.aviso-demo{background:rgba(245,166,0,.14);border:1px solid var(--amarelo);color:var(--dourado);border-radius:14px;padding:12px 16px;margin-bottom:16px;font-weight:700}
+.aviso-demo{background:rgba(245,166,0,.14);border:1px solid var(--amarelo);color:var(--dourado);border-radius:14px;padding:12px 16px;margin-bottom:16px;font-weight:700;display:flex;gap:8px 16px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.aviso-demo a{color:#111;background:linear-gradient(135deg,var(--dourado),var(--amarelo));border-radius:999px;padding:8px 14px;text-decoration:none;font-weight:800;white-space:nowrap}
+@media(max-width:640px){.aviso-demo a{white-space:normal;text-align:center;width:100%}}
+.divisor-ou{display:flex;align-items:center;gap:12px;margin:16px 0;color:var(--muted);font-size:13px}
+.divisor-ou::before,.divisor-ou::after{content:"";flex:1;border-top:1px solid var(--borda)}
 dialog{background:var(--card);color:var(--texto);border:1px solid var(--amarelo);border-radius:20px;width:min(640px,94vw);max-height:92dvh;overflow:auto}
 dialog::backdrop{background:rgba(0,0,0,.7)}
 .item-pedido{display:grid;grid-template-columns:1fr 90px 44px;gap:8px;margin-top:8px;align-items:start}
@@ -254,6 +258,9 @@ tr.destaque{animation:destaque-registro 2.4s ease both}
     <input id="senha" type="password" autocomplete="current-password" placeholder="Digite a senha">
     <p id="erro-senha" style="color:var(--vermelho);min-height:20px"></p>
     <button class="btn" id="btn-entrar" style="width:100%"><svg class="icone" aria-hidden="true"><use href="#i-cadeado"></use></svg> Entrar no sistema</button>
+    <div class="divisor-ou"><span>ou</span></div>
+    <button class="btn sec" id="btn-demonstracao" style="width:100%;padding:14px;font-size:16px"><svg class="icone" aria-hidden="true"><use href="#i-iniciar"></use></svg> Ver demonstração</button>
+    <p class="sub" style="margin-top:10px">Sem senha, com dados fictícios — explore o sistema completo.</p>
     <div class="rodape-senha">Desenvolvido por MRL Marques · WhatsApp (12) 99142-1077</div>
   </div>
 </section>
@@ -272,7 +279,7 @@ tr.destaque{animation:destaque-registro 2.4s ease both}
   <button class="btn sec pequeno" id="btn-sair"><svg class="icone" aria-hidden="true"><use href="#i-sair"></use></svg> Sair</button>
 </header>
 <main>
-  <div id="aviso-demo" class="aviso-demo escondido">Modo demonstração com dados de exemplo. Configure a URL do Apps Script em js/app.js para ligar na planilha real.</div>
+  <div id="aviso-demo" class="aviso-demo escondido"><span><strong>Modo demonstração</strong> — dados fictícios, nada aqui altera a planilha real.</span><a href="https://wa.me/5512991421077?text=Ol%C3%A1!%20Vi%20a%20demonstra%C3%A7%C3%A3o%20do%20sistema%20de%20gerenciamento%20e%20quero%20um%20assim%20pro%20meu%20neg%C3%B3cio." target="_blank" rel="noopener">Quer um sistema assim? WhatsApp (12) 99142-1077</a></div>
   <nav class="abas">
     <button data-aba="painel" class="ativa"><svg class="icone" aria-hidden="true"><use href="#i-painel"></use></svg><span>Painel</span></button>
     <button data-aba="clientes"><svg class="icone" aria-hidden="true"><use href="#i-clientes"></use></svg><span>Clientes</span></button>
@@ -376,6 +383,6 @@ tr.destaque{animation:destaque-registro 2.4s ease both}
 <dialog id="dlg-historico"><h2 id="hist-titulo">Histórico</h2><div id="hist-conteudo"></div>
 <div class="linha" style="margin-top:16px"><div class="espaco"></div><button type="button" class="btn sec" data-fechar="dlg-historico">Fechar</button></div></dialog>
 
-<script src="js/app.js?v=10"></script>
+<script src="js/app.js?v=11"></script>
 </body>
 </html>

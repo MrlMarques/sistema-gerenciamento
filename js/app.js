@@ -4,6 +4,10 @@
 const URL_PLANILHA = 'https://script.google.com/macros/s/AKfycbwxQG1kRJy7E0MC1mt0siSodxaDaC1XYyH3m1VN5XixxSDLOZFKevlIprVytPUCcfENdQ/exec';
 
 const MODO_DEMO = !URL_PLANILHA;
+// Demonstração pública: entra sem senha, só com dados fictícios no navegador.
+// Nunca chama o Apps Script nem toca na planilha real.
+let modoDemonstracao = false;
+const emDemo = () => MODO_DEMO || modoDemonstracao;
 let senha = sessionStorage.getItem('senhaSistema') || '';
 let dados = { clientes: [], produtos: [], pedidos: [], itens: [], movimentacoes: [] };
 let periodoRelatorio = 'mes';
@@ -33,7 +37,8 @@ function dadosDemo() {
       { id: 'c2', nome: 'João Santos', telefone: '(12) 99222-3344', email: 'joao@email.com', endereco: 'Av. Central, 456', observacoes: '', criadoEm: dia(35) },
       { id: 'c3', nome: 'Ana Oliveira', telefone: '(12) 99333-4455', email: 'ana@email.com', endereco: 'Rua do Comércio, 78', observacoes: 'Prefere Pix', criadoEm: dia(20) },
       { id: 'c4', nome: 'Carlos Pereira', telefone: '(12) 99444-5566', email: '', endereco: '', observacoes: '', criadoEm: dia(10) },
-      { id: 'c5', nome: 'Fernanda Costa', telefone: '(12) 99555-6677', email: 'fer@email.com', endereco: 'Rua Nova, 900', observacoes: '', criadoEm: dia(5) }
+      { id: 'c5', nome: 'Fernanda Costa', telefone: '(12) 99555-6677', email: 'fer@email.com', endereco: 'Rua Nova, 900', observacoes: '', criadoEm: dia(5) },
+      { id: 'c6', nome: 'Loja Boa Praça', telefone: '(12) 99666-7788', email: 'contato@boapraca.example.com', endereco: 'Praça Central, 10 — Taubaté/SP', observacoes: 'Compra para revenda', criadoEm: dia(60) }
     ],
     produtos: [
       { id: 'p1', nome: 'Garrafa térmica 1L', preco: 59.9, quantidade: 42, estoqueMinimo: 10 },
@@ -41,31 +46,49 @@ function dadosDemo() {
       { id: 'p3', nome: 'Camiseta básica', preco: 39.9, quantidade: 85, estoqueMinimo: 20 },
       { id: 'p4', nome: 'Mochila escolar', preco: 99.9, quantidade: 18, estoqueMinimo: 5 },
       { id: 'p5', nome: 'Relógio de pulso', preco: 149.9, quantidade: 3, estoqueMinimo: 5 },
-      { id: 'p6', nome: 'Óculos de sol', preco: 79.9, quantidade: 27, estoqueMinimo: 10 }
+      { id: 'p6', nome: 'Óculos de sol', preco: 79.9, quantidade: 27, estoqueMinimo: 10 },
+      { id: 'p7', nome: 'Caixa de som portátil', preco: 159.9, quantidade: 14, estoqueMinimo: 5 },
+      { id: 'p8', nome: 'Caderno capa dura', preco: 24.9, quantidade: 120, estoqueMinimo: 30 }
     ],
     pedidos: [
-      { id: 'ped1', clienteId: 'c1', clienteNome: 'Maria Silva', total: 189.7, pagamento: 'Pix', status: 'Entregue', criadoEm: dia(2) },
-      { id: 'ped2', clienteId: 'c2', clienteNome: 'João Santos', total: 129.9, pagamento: 'Cartão de crédito', status: 'Em andamento', criadoEm: dia(1) },
-      { id: 'ped3', clienteId: 'c3', clienteNome: 'Ana Oliveira', total: 79.8, pagamento: 'Pix', status: 'Pendente', criadoEm: dia(0) },
-      { id: 'ped4', clienteId: 'c5', clienteNome: 'Fernanda Costa', total: 149.9, pagamento: 'Dinheiro', status: 'Pendente', criadoEm: dia(0) }
+      { id: 'ped1', clienteId: 'c1', clienteNome: 'Maria Silva', total: 189.7, desconto: 0, frete: 0, pagamento: 'Pix', status: 'Entregue', criadoEm: dia(0) },
+      { id: 'ped2', clienteId: 'c2', clienteNome: 'João Santos', total: 129.9, desconto: 0, frete: 0, pagamento: 'Cartão de crédito', status: 'Em andamento', criadoEm: dia(0) },
+      { id: 'ped3', clienteId: 'c3', clienteNome: 'Ana Oliveira', total: 79.8, desconto: 0, frete: 0, pagamento: 'Pix', status: 'Pendente', criadoEm: dia(0) },
+      { id: 'ped4', clienteId: 'c5', clienteNome: 'Fernanda Costa', total: 149.9, desconto: 0, frete: 0, pagamento: 'Dinheiro', status: 'Pendente', criadoEm: dia(1) },
+      { id: 'ped5', clienteId: 'c4', clienteNome: 'Carlos Pereira', total: 154.8, desconto: 15, frete: 10, pagamento: 'Pix', status: 'Entregue', criadoEm: dia(1) },
+      { id: 'ped6', clienteId: 'c1', clienteNome: 'Maria Silva', total: 259.8, desconto: 0, frete: 0, pagamento: 'Cartão de crédito', status: 'Entregue', criadoEm: dia(3) },
+      { id: 'ped7', clienteId: 'c6', clienteNome: 'Loja Boa Praça', total: 399, desconto: 20, frete: 0, pagamento: 'Boleto', status: 'Entregue', criadoEm: dia(5) },
+      { id: 'ped8', clienteId: 'c3', clienteNome: 'Ana Oliveira', total: 119.8, desconto: 0, frete: 0, pagamento: 'Cartão de débito', status: 'Entregue', criadoEm: dia(9) },
+      { id: 'ped9', clienteId: 'c2', clienteNome: 'João Santos', total: 79.9, desconto: 0, frete: 0, pagamento: 'Pix', status: 'Cancelado', criadoEm: dia(12) },
+      { id: 'ped10', clienteId: 'c5', clienteNome: 'Fernanda Costa', total: 199.8, desconto: 0, frete: 0, pagamento: 'Pix', status: 'Entregue', criadoEm: dia(35) }
     ],
     itens: [
       { id: 'i1', pedidoId: 'ped1', produtoId: 'p1', produtoNome: 'Garrafa térmica 1L', quantidade: 2, precoUnitario: 59.9 },
       { id: 'i2', pedidoId: 'ped1', produtoId: 'p6', produtoNome: 'Óculos de sol', quantidade: 1, precoUnitario: 69.9 },
       { id: 'i3', pedidoId: 'ped2', produtoId: 'p2', produtoNome: 'Fone de ouvido Bluetooth', quantidade: 1, precoUnitario: 129.9 },
       { id: 'i4', pedidoId: 'ped3', produtoId: 'p3', produtoNome: 'Camiseta básica', quantidade: 2, precoUnitario: 39.9 },
-      { id: 'i5', pedidoId: 'ped4', produtoId: 'p5', produtoNome: 'Relógio de pulso', quantidade: 1, precoUnitario: 149.9 }
+      { id: 'i5', pedidoId: 'ped4', produtoId: 'p5', produtoNome: 'Relógio de pulso', quantidade: 1, precoUnitario: 149.9 },
+      { id: 'i6', pedidoId: 'ped5', produtoId: 'p4', produtoNome: 'Mochila escolar', quantidade: 1, precoUnitario: 99.9 },
+      { id: 'i7', pedidoId: 'ped5', produtoId: 'p1', produtoNome: 'Garrafa térmica 1L', quantidade: 1, precoUnitario: 59.9 },
+      { id: 'i8', pedidoId: 'ped6', produtoId: 'p2', produtoNome: 'Fone de ouvido Bluetooth', quantidade: 2, precoUnitario: 129.9 },
+      { id: 'i9', pedidoId: 'ped7', produtoId: 'p3', produtoNome: 'Camiseta básica', quantidade: 10, precoUnitario: 41.9 },
+      { id: 'i10', pedidoId: 'ped8', produtoId: 'p1', produtoNome: 'Garrafa térmica 1L', quantidade: 2, precoUnitario: 59.9 },
+      { id: 'i11', pedidoId: 'ped9', produtoId: 'p6', produtoNome: 'Óculos de sol', quantidade: 1, precoUnitario: 79.9 },
+      { id: 'i12', pedidoId: 'ped10', produtoId: 'p4', produtoNome: 'Mochila escolar', quantidade: 2, precoUnitario: 99.9 }
     ],
     movimentacoes: [
-      { id: 'm1', data: dia(3), produtoId: 'p1', produtoNome: 'Garrafa térmica 1L', tipo: 'Entrada manual', quantidade: 20, estoqueResultante: 44, referencia: '' },
-      { id: 'm2', data: dia(2), produtoId: 'p1', produtoNome: 'Garrafa térmica 1L', tipo: 'Baixa por pedido', quantidade: -2, estoqueResultante: 42, referencia: 'Pedido de Maria Silva' },
-      { id: 'm3', data: dia(1), produtoId: 'p2', produtoNome: 'Fone de ouvido Bluetooth', tipo: 'Saída manual', quantidade: -1, estoqueResultante: 4, referencia: 'perda' }
+      { id: 'm1', data: dia(6), produtoId: 'p1', produtoNome: 'Garrafa térmica 1L', tipo: 'Entrada manual', quantidade: 20, estoqueResultante: 44, referencia: '' },
+      { id: 'm2', data: dia(3), produtoId: 'p2', produtoNome: 'Fone de ouvido Bluetooth', tipo: 'Baixa por pedido', quantidade: -2, estoqueResultante: 6, referencia: 'Pedido de Maria Silva' },
+      { id: 'm3', data: dia(2), produtoId: 'p2', produtoNome: 'Fone de ouvido Bluetooth', tipo: 'Saída manual', quantidade: -1, estoqueResultante: 5, referencia: 'perda' },
+      { id: 'm4', data: dia(1), produtoId: 'p4', produtoNome: 'Mochila escolar', tipo: 'Baixa por pedido', quantidade: -1, estoqueResultante: 18, referencia: 'Pedido de Carlos Pereira' },
+      { id: 'm5', data: dia(0), produtoId: 'p1', produtoNome: 'Garrafa térmica 1L', tipo: 'Baixa por pedido', quantidade: -2, estoqueResultante: 42, referencia: 'Pedido de Maria Silva' },
+      { id: 'm6', data: dia(0), produtoId: 'p6', produtoNome: 'Óculos de sol', tipo: 'Baixa por pedido', quantidade: -1, estoqueResultante: 27, referencia: 'Pedido de Maria Silva' }
     ]
   };
 }
-function salvarDemo() { localStorage.setItem('sistemaGerenciamentoDemo', JSON.stringify(dados)); }
+function salvarDemo() { localStorage.setItem('sistemaGerenciamentoDemoV2', JSON.stringify(dados)); }
 function carregarDemo() {
-  try { const salvo = JSON.parse(localStorage.getItem('sistemaGerenciamentoDemo')); if (salvo && salvo.clientes) { dados = salvo; return; } } catch (e) { /* usa exemplo */ }
+  try { const salvo = JSON.parse(localStorage.getItem('sistemaGerenciamentoDemoV2')); if (salvo && salvo.clientes) { dados = salvo; return; } } catch (e) { /* usa exemplo */ }
   dados = dadosDemo(); salvarDemo();
 }
 
@@ -117,7 +140,7 @@ function esconderEsqueletos() {
 async function entrar() {
   senha = $('senha').value.trim();
   $('erro-senha').textContent = '';
-  if (MODO_DEMO) { carregarDemo(); mostrarApp(); return; }
+  if (MODO_DEMO) { modoDemonstracao = true; carregarDemo(); mostrarApp(); return; }
   if (!senha) { $('erro-senha').textContent = 'Digite a senha.'; return; }
   $('btn-entrar').disabled = true; $('btn-entrar').textContent = 'Verificando...';
   // Mostra o sistema com esqueletos enquanto os dados vêm da planilha;
@@ -136,9 +159,27 @@ async function entrar() {
     $('btn-entrar').innerHTML = icone('cadeado') + ' Entrar no sistema';
   }
 }
+function entrarDemonstracao() {
+  modoDemonstracao = true;
+  $('erro-senha').textContent = '';
+  carregarDemo();
+  mostrarApp();
+  toast('Modo demonstração: explore à vontade, os dados são fictícios.');
+}
+function sair() {
+  if (emDemo()) {
+    modoDemonstracao = false;
+    $('app').classList.add('escondido');
+    $('tela-senha').classList.remove('escondido');
+    $('senha').value = '';
+    return;
+  }
+  sessionStorage.removeItem('senhaSistema');
+  location.reload();
+}
 function mostrarApp(comEsqueletos) {
   $('tela-senha').classList.add('escondido'); $('app').classList.remove('escondido');
-  if (MODO_DEMO) $('aviso-demo').classList.remove('escondido');
+  $('aviso-demo').classList.toggle('escondido', !emDemo());
   if (comEsqueletos) mostrarEsqueletos(); else renderizarTudo();
 }
 function voltarParaSenha(mensagemErro) {
@@ -147,7 +188,7 @@ function voltarParaSenha(mensagemErro) {
   $('erro-senha').textContent = mensagemErro;
 }
 async function atualizar() {
-  if (MODO_DEMO) { carregarDemo(); renderizarTudo(); toast('Demonstração atualizada.'); return; }
+  if (emDemo()) { carregarDemo(); renderizarTudo(); toast('Demonstração atualizada.'); return; }
   const botao = $('btn-atualizar');
   botao.disabled = true;
   mostrarEsqueletos();
@@ -434,7 +475,7 @@ function registrarMovDemo(produto, tipo, quantidade, referencia) {
 
 // ---------- Ações (demo local ou Apps Script) ----------
 async function executar(corpo, aplicarDemo, msgOk) {
-  if (MODO_DEMO) { aplicarDemo(); salvarDemo(); renderizarTudo(); toast(msgOk); return true; }
+  if (emDemo()) { aplicarDemo(); salvarDemo(); renderizarTudo(); toast(msgOk); return true; }
   try {
     const r = await apiPost(corpo);
     if (!r.ok) { toast('Erro: ' + (r.erro || 'não foi possível salvar'), 'erro'); return false; }
@@ -735,7 +776,8 @@ document.addEventListener('DOMContentLoaded', () => {
   if (MODO_DEMO) $('aviso-demo-senha').classList.remove('escondido');
   $('btn-entrar').onclick = entrar;
   $('senha').addEventListener('keydown', (e) => { if (e.key === 'Enter') entrar(); });
-  $('btn-sair').onclick = () => { sessionStorage.removeItem('senhaSistema'); location.reload(); };
+  $('btn-sair').onclick = sair;
+  $('btn-demonstracao').onclick = entrarDemonstracao;
   $('btn-atualizar').onclick = atualizar;
   document.querySelectorAll('nav.abas button').forEach((b) => { b.onclick = () => ativarAba(b.dataset.aba); });
   ligarDeslizarAbas();
