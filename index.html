@@ -49,7 +49,45 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
 .item-pedido{display:grid;grid-template-columns:1fr 90px 44px;gap:8px;margin-top:8px}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#111;border:1px solid var(--amarelo);color:var(--texto);padding:13px 20px;border-radius:14px;font-weight:700;z-index:50;box-shadow:0 10px 40px rgba(0,0,0,.6)}
 footer{text-align:center;color:var(--muted);padding:28px 16px;font-size:13px}footer a{color:var(--dourado)}
-@media(max-width:640px){th:nth-child(4),td:nth-child(4){display:none}.valor{font-size:24px}}
+html,body{overflow-x:hidden;max-width:100%}
+a.btn{display:inline-block;text-align:center;text-decoration:none}
+@media(max-width:640px){
+  header{padding:12px 14px;gap:10px}
+  .logo{width:40px;height:40px;font-size:13px;flex:none}
+  h1{font-size:17px}.sub{font-size:12px}
+  header .espaco{display:none}
+  header .btn{flex:1}
+  main{padding:14px 12px}
+  nav.abas{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  nav.abas button{padding:11px 2px;font-size:14px}
+  .grid{grid-template-columns:1fr 1fr;gap:10px}
+  .card{padding:14px;border-radius:16px;overflow:visible!important}
+  .card h3{font-size:11px}
+  .valor{font-size:21px;overflow-wrap:anywhere}
+  section>.linha{flex-direction:column;align-items:stretch}
+  section>.linha input,section>.linha select{max-width:none!important;width:100%}
+  section>.linha .btn{width:100%}
+  section>.linha .espaco{display:none}
+  /* Tabelas viram cartões empilhados */
+  table,tbody,tr,td{display:block;width:100%}
+  table tr:first-child{display:none}
+  table tr{background:var(--card2);border:1px solid var(--borda);border-radius:14px;padding:12px 14px;margin-bottom:12px}
+  table tr:last-child{margin-bottom:2px}
+  td{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;border-bottom:1px solid rgba(255,255,255,.05);padding:7px 0;font-size:14px;overflow-wrap:anywhere;min-width:0}
+  td:last-child{border-bottom:0}
+  td::before{content:attr(data-label);color:var(--muted);font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;flex:0 0 34%;padding-top:2px}
+  td:first-child{justify-content:flex-start;padding-top:0}
+  td:first-child::before{display:none}
+  td:first-child strong{font-size:16px;color:var(--dourado)}
+  td.celula-acoes{display:block;padding-bottom:2px}
+  td.celula-acoes::before{display:none}
+  .linha.acoes{display:flex;flex-wrap:wrap;gap:8px}
+  .linha.acoes .btn{flex:1 1 42%;padding:11px 8px;font-size:14px}
+  .item-pedido{grid-template-columns:1fr 76px 42px}
+  .form-grid{grid-template-columns:1fr}
+  dialog{width:96vw;padding:18px}
+  .toast{width:calc(100vw - 32px);text-align:center}
+}
 </style>
 </head>
 <body>
@@ -147,6 +185,6 @@ footer{text-align:center;color:var(--muted);padding:28px 16px;font-size:13px}foo
 <dialog id="dlg-historico"><h2 id="hist-titulo">Histórico</h2><div id="hist-conteudo"></div>
 <form method="dialog"><div class="linha" style="margin-top:16px"><div class="espaco"></div><button class="btn sec">Fechar</button></div></form></dialog>
 
-<script src="js/app.js?v=2"></script>
+<script src="js/app.js?v=3"></script>
 </body>
 </html>

@@ -115,7 +115,7 @@ function renderPainel() {
   const ultimos = [...dados.pedidos].sort((a, b) => new Date(b.criadoEm) - new Date(a.criadoEm)).slice(0, 5);
   $('ultimos-pedidos').innerHTML = ultimos.length ? tabelaPedidos(ultimos, false) : '<p class="sub">Nenhum pedido ainda.</p>';
   $('estoque-baixo').innerHTML = baixo.length
-    ? '<table><tr><th>Produto</th><th>Quantidade</th><th>Mínimo</th></tr>' + baixo.map((p) => '<tr><td>' + esc(p.nome) + '</td><td><span class="badge b-baixo">' + p.quantidade + ' un.</span></td><td>' + p.estoqueMinimo + ' un.</td></tr>').join('') + '</table>'
+    ? '<table><tr><th>Produto</th><th>Quantidade</th><th>Mínimo</th></tr>' + baixo.map((p) => '<tr><td data-label="Produto"><strong>' + esc(p.nome) + '</strong></td><td data-label="Quantidade"><span class="badge b-baixo">' + p.quantidade + ' un.</span></td><td data-label="Mínimo">' + p.estoqueMinimo + ' un.</td></tr>').join('') + '</table>'
     : '<p class="sub">Nenhum produto abaixo do estoque mínimo. 👍</p>';
 }
 
@@ -126,8 +126,8 @@ function renderClientes() {
     ? '<table><tr><th>Nome</th><th>Telefone</th><th>E-mail</th><th>Pedidos</th><th>Ações</th></tr>' + lista.map((c) => {
         const qtd = dados.pedidos.filter((p) => p.clienteId === c.id).length;
         const tel = String(c.telefone || '').replace(/\D/g, '');
-        return '<tr><td><strong>' + esc(c.nome) + '</strong></td><td>' + esc(c.telefone || '-') + '</td><td>' + esc(c.email || '-') + '</td><td>' + qtd + '</td>' +
-          '<td><div class="linha">' +
+        return '<tr><td data-label="Nome"><strong>' + esc(c.nome) + '</strong></td><td data-label="Telefone">' + esc(c.telefone || '-') + '</td><td data-label="E-mail">' + esc(c.email || '-') + '</td><td data-label="Pedidos">' + qtd + '</td>' +
+          '<td data-label="Ações" class="celula-acoes"><div class="linha acoes">' +
           (tel ? '<a class="btn sec pequeno" target="_blank" rel="noopener" href="https://wa.me/55' + tel + '">WhatsApp</a>' : '') +
           '<button class="btn sec pequeno" data-historico="' + c.id + '">Histórico</button>' +
           '<button class="btn sec pequeno" data-editar-cliente="' + c.id + '">Editar</button>' +
@@ -137,21 +137,21 @@ function renderClientes() {
 }
 
 function tabelaPedidos(lista, comAcoes) {
-  return '<table><tr><th>Data</th><th>Cliente</th><th>Itens</th><th>Total</th><th>Pagamento</th><th>Status</th>' + (comAcoes ? '<th>Ações</th>' : '') + '</tr>' +
+  return '<table><tr><th>Cliente</th><th>Data</th><th>Itens</th><th>Total</th><th>Pagamento</th><th>Status</th>' + (comAcoes ? '<th>Ações</th>' : '') + '</tr>' +
     lista.map((p) => {
       const itens = dados.itens.filter((i) => i.pedidoId === p.id);
-      const resumo = itens.map((i) => i.quantidade + '× ' + esc(i.produtoNome)).join('<br>') || '-';
+      const resumo = itens.map((i) => i.quantidade + '× ' + esc(i.produtoNome)).join(' · ') || '-';
       const data = new Date(p.criadoEm).toLocaleDateString('pt-BR');
       let acoes = '';
       if (comAcoes) {
-        acoes = '<td><div class="linha">' +
+        acoes = '<td data-label="Ações" class="celula-acoes"><div class="linha acoes">' +
           (p.status === 'Pendente' ? '<button class="btn sec pequeno" data-status="' + p.id + '|Em andamento">Iniciar</button>' : '') +
           (p.status !== 'Entregue' && p.status !== 'Cancelado' ? '<button class="btn pequeno" data-status="' + p.id + '|Entregue">Entregar</button>' : '') +
           (p.status !== 'Cancelado' && p.status !== 'Entregue' ? '<button class="btn perigo pequeno" data-status="' + p.id + '|Cancelado">Cancelar</button>' : '') +
           (p.status === 'Entregue' || p.status === 'Cancelado' ? '<button class="btn sec pequeno" data-status="' + p.id + '|Pendente">Reabrir</button>' : '') +
           '</div></td>';
       }
-      return '<tr><td>' + data + '</td><td><strong>' + esc(p.clienteNome) + '</strong></td><td>' + resumo + '</td><td>' + moeda(p.total) + '</td><td>' + esc(p.pagamento) + '</td><td>' + badgeStatus(p.status) + '</td>' + acoes + '</tr>';
+      return '<tr><td data-label="Cliente"><strong>' + esc(p.clienteNome) + '</strong></td><td data-label="Data">' + data + '</td><td data-label="Itens">' + resumo + '</td><td data-label="Total"><strong>' + moeda(p.total) + '</strong></td><td data-label="Pagamento">' + esc(p.pagamento) + '</td><td data-label="Status">' + badgeStatus(p.status) + '</td>' + acoes + '</tr>';
     }).join('') + '</table>';
 }
 function renderPedidos() {
@@ -166,9 +166,9 @@ function renderProdutos() {
   $('lista-produtos').innerHTML = lista.length
     ? '<table><tr><th>Produto</th><th>Preço</th><th>Quantidade</th><th>Mínimo</th><th>Ações</th></tr>' + lista.map((p) => {
         const baixo = Number(p.quantidade) <= Number(p.estoqueMinimo);
-        return '<tr><td><strong>' + esc(p.nome) + '</strong></td><td>' + moeda(p.preco) + '</td>' +
-          '<td>' + p.quantidade + ' un.' + (baixo ? ' <span class="badge b-baixo">estoque baixo</span>' : '') + '</td><td>' + p.estoqueMinimo + ' un.</td>' +
-          '<td><div class="linha"><button class="btn sec pequeno" data-entrada="' + p.id + '">+ Entrada</button>' +
+        return '<tr><td data-label="Produto"><strong>' + esc(p.nome) + '</strong></td><td data-label="Preço">' + moeda(p.preco) + '</td>' +
+          '<td data-label="Quantidade">' + p.quantidade + ' un.' + (baixo ? ' <span class="badge b-baixo">estoque baixo</span>' : '') + '</td><td data-label="Mínimo">' + p.estoqueMinimo + ' un.</td>' +
+          '<td data-label="Ações" class="celula-acoes"><div class="linha acoes"><button class="btn sec pequeno" data-entrada="' + p.id + '">+ Entrada</button>' +
           '<button class="btn sec pequeno" data-editar-produto="' + p.id + '">Editar</button>' +
           '<button class="btn perigo pequeno" data-excluir-produto="' + p.id + '">Excluir</button></div></td></tr>';
       }).join('') + '</table>'
