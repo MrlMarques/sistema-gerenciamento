@@ -14,7 +14,7 @@
 var ABAS = {
   Clientes: ['ID', 'Nome', 'Telefone', 'Email', 'Endereco', 'Observacoes', 'CriadoEm'],
   Produtos: ['ID', 'Nome', 'Preco', 'Quantidade', 'EstoqueMinimo'],
-  Pedidos: ['ID', 'ClienteId', 'ClienteNome', 'Total', 'Pagamento', 'Status', 'CriadoEm'],
+  Pedidos: ['ID', 'ClienteId', 'ClienteNome', 'Total', 'Pagamento', 'Status', 'CriadoEm', 'Desconto', 'Frete'],
   ItensPedido: ['ID', 'PedidoId', 'ProdutoId', 'ProdutoNome', 'Quantidade', 'PrecoUnitario']
 };
 
@@ -24,11 +24,17 @@ function prepararPlanilha() {
     var aba = ss.getSheetByName(nome) || ss.insertSheet(nome);
     if (aba.getLastRow() === 0) {
       aba.appendRow(ABAS[nome]);
-      var cab = aba.getRange(1, 1, 1, ABAS[nome].length);
-      cab.setBackground('#f5a600').setFontColor('#111111').setFontWeight('bold').setHorizontalAlignment('center');
-      aba.setFrozenRows(1);
-      aba.autoResizeColumns(1, ABAS[nome].length);
+    } else {
+      // Planilha antiga: completa o cabeçalho com colunas novas (ex.: Desconto/Frete em Pedidos)
+      var atuais = aba.getRange(1, 1, 1, Math.max(aba.getLastColumn(), 1)).getValues()[0];
+      ABAS[nome].forEach(function (coluna, i) {
+        if (String(atuais[i] || '') !== coluna) aba.getRange(1, i + 1).setValue(coluna);
+      });
     }
+    var cab = aba.getRange(1, 1, 1, ABAS[nome].length);
+    cab.setBackground('#f5a600').setFontColor('#111111').setFontWeight('bold').setHorizontalAlignment('center');
+    aba.setFrozenRows(1);
+    aba.autoResizeColumns(1, ABAS[nome].length);
   });
   var padrao = ss.getSheetByName('Página1') || ss.getSheetByName('Sheet1');
   if (padrao && ss.getSheets().length > Object.keys(ABAS).length) ss.deleteSheet(padrao);
@@ -97,7 +103,7 @@ function lerTudo() {
       return { id: String(l[0]), nome: l[1], preco: Number(l[2] || 0), quantidade: Number(l[3] || 0), estoqueMinimo: Number(l[4] || 0) };
     }),
     pedidos: lerAba('Pedidos').map(function (l) {
-      return { id: String(l[0]), clienteId: String(l[1]), clienteNome: l[2], total: Number(l[3] || 0), pagamento: l[4], status: l[5], criadoEm: dataIso(l[6]) };
+      return { id: String(l[0]), clienteId: String(l[1]), clienteNome: l[2], total: Number(l[3] || 0), pagamento: l[4], status: l[5], criadoEm: dataIso(l[6]), desconto: Number(l[7] || 0), frete: Number(l[8] || 0) };
     }),
     itens: lerAba('ItensPedido').map(function (l) {
       return { id: String(l[0]), pedidoId: String(l[1]), produtoId: String(l[2]), produtoNome: l[3], quantidade: Number(l[4] || 0), precoUnitario: Number(l[5] || 0) };
@@ -138,11 +144,15 @@ function excluirRegistro(nomeAba, id) {
 
 function criarPedido(pedido, itens) {
   if (!pedido || !pedido.clienteId || !itens.length) throw new Error('pedido_incompleto');
-  var total = itens.reduce(function (s, i) { return s + Number(i.quantidade) * Number(i.precoUnitario); }, 0);
+  var subtotal = itens.reduce(function (s, i) { return s + Number(i.quantidade) * Number(i.precoUnitario); }, 0);
+  var desconto = Math.max(0, Number(pedido.desconto || 0));
+  var frete = Math.max(0, Number(pedido.frete || 0));
+  var total = Math.max(0, subtotal - desconto + frete);
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   ss.getSheetByName('Pedidos').appendRow([
     pedido.id, pedido.clienteId, pedido.clienteNome || '', total,
-    pedido.pagamento || 'Pix', pedido.status || 'Pendente', new Date().toISOString()
+    pedido.pagamento || 'Pix', pedido.status || 'Pendente', new Date().toISOString(),
+    desconto, frete
   ]);
   var abaItens = ss.getSheetByName('ItensPedido');
   itens.forEach(function (i) {

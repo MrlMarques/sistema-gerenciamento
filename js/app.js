@@ -6,6 +6,7 @@ const URL_PLANILHA = 'https://script.google.com/macros/s/AKfycbwxQG1kRJy7E0MC1mt
 const MODO_DEMO = !URL_PLANILHA;
 let senha = sessionStorage.getItem('senhaSistema') || '';
 let dados = { clientes: [], produtos: [], pedidos: [], itens: [] };
+let periodoRelatorio = 'mes';
 
 const $ = (id) => document.getElementById(id);
 const moeda = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -114,9 +115,61 @@ function renderPainel() {
     '<div class="card' + (baixo.length ? ' alerta' : '') + '"><h3>Produtos em estoque baixo</h3><div class="valor">' + baixo.length + '</div></div>';
   const ultimos = [...dados.pedidos].sort((a, b) => new Date(b.criadoEm) - new Date(a.criadoEm)).slice(0, 5);
   $('ultimos-pedidos').innerHTML = ultimos.length ? tabelaPedidos(ultimos, false) : '<p class="sub">Nenhum pedido ainda.</p>';
+  renderRelatorio();
   $('estoque-baixo').innerHTML = baixo.length
     ? '<table><tr><th>Produto</th><th>Quantidade</th><th>Mínimo</th></tr>' + baixo.map((p) => '<tr><td data-label="Produto"><strong>' + esc(p.nome) + '</strong></td><td data-label="Quantidade"><span class="badge b-baixo">' + p.quantidade + ' un.</span></td><td data-label="Mínimo">' + p.estoqueMinimo + ' un.</td></tr>').join('') + '</table>'
     : '<p class="sub">Nenhum produto abaixo do estoque mínimo. 👍</p>';
+}
+
+function limitesPeriodo(periodo) {
+  const agora = new Date();
+  const inicioDia = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  if (periodo === 'hoje') return { inicio: inicioDia(agora), fim: new Date(inicioDia(agora).getTime() + 864e5) };
+  if (periodo === '7dias') return { inicio: new Date(inicioDia(agora).getTime() - 6 * 864e5), fim: new Date(inicioDia(agora).getTime() + 864e5) };
+  if (periodo === 'mes-anterior') return { inicio: new Date(agora.getFullYear(), agora.getMonth() - 1, 1), fim: new Date(agora.getFullYear(), agora.getMonth(), 1) };
+  return { inicio: new Date(agora.getFullYear(), agora.getMonth(), 1), fim: new Date(agora.getFullYear(), agora.getMonth() + 1, 1) };
+}
+function barras(itens, formatar) {
+  if (!itens.length) return '<p class="sub">Sem vendas no período.</p>';
+  const maior = Math.max(...itens.map((i) => i.valor), 0);
+  return itens.map((i) => '<div class="barra-linha"><div class="rotulo"><span>' + esc(i.nome) + '</span><strong>' + formatar(i) + '</strong></div>' +
+    '<div class="barra"><i style="width:' + (maior ? Math.max(4, Math.round(i.valor / maior * 100)) : 0) + '%"></i></div></div>').join('');
+}
+function renderRelatorio() {
+  document.querySelectorAll('#relatorio-periodos button').forEach((b) => b.classList.toggle('ativa', b.dataset.periodo === periodoRelatorio));
+  const { inicio, fim } = limitesPeriodo(periodoRelatorio);
+  const entregues = dados.pedidos.filter((p) => {
+    const d = new Date(p.criadoEm);
+    return p.status === 'Entregue' && d >= inicio && d < fim;
+  });
+  const faturamento = entregues.reduce((s, p) => s + Number(p.total || 0), 0);
+  const ticket = entregues.length ? faturamento / entregues.length : 0;
+  const idsEntregues = new Set(entregues.map((p) => p.id));
+  const porProduto = {};
+  dados.itens.filter((i) => idsEntregues.has(i.pedidoId)).forEach((i) => {
+    const chave = i.produtoNome || 'Produto';
+    porProduto[chave] = porProduto[chave] || { nome: chave, quantidade: 0, valor: 0 };
+    porProduto[chave].quantidade += Number(i.quantidade || 0);
+    porProduto[chave].valor += Number(i.quantidade || 0) * Number(i.precoUnitario || 0);
+  });
+  const topProdutos = Object.values(porProduto).sort((a, b) => b.quantidade - a.quantidade || b.valor - a.valor).slice(0, 5)
+    .map((i) => ({ nome: i.nome, valor: i.quantidade, total: i.valor }));
+  const porPagamento = {};
+  entregues.forEach((p) => {
+    const chave = p.pagamento || 'Não informado';
+    porPagamento[chave] = (porPagamento[chave] || 0) + Number(p.total || 0);
+  });
+  const pagamentos = Object.entries(porPagamento).map(([nome, valor]) => ({ nome, valor })).sort((a, b) => b.valor - a.valor);
+  $('relatorio-vendas').innerHTML =
+    '<div class="grid">' +
+    '<div class="card"><h3>Faturamento (entregues)</h3><div class="valor">' + moeda(faturamento) + '</div></div>' +
+    '<div class="card"><h3>Pedidos entregues</h3><div class="valor">' + entregues.length + '</div></div>' +
+    '<div class="card"><h3>Ticket médio</h3><div class="valor">' + moeda(ticket) + '</div></div>' +
+    '</div>' +
+    '<div class="relatorio-grade" style="margin-top:16px">' +
+    '<div><h4>Produtos mais vendidos (top 5)</h4>' + barras(topProdutos, (i) => i.valor + ' un. · ' + moeda(i.total)) + '</div>' +
+    '<div><h4>Vendas por forma de pagamento</h4>' + barras(pagamentos, (i) => moeda(i.valor)) + '</div>' +
+    '</div>';
 }
 
 function renderClientes() {
@@ -151,7 +204,9 @@ function tabelaPedidos(lista, comAcoes) {
           (p.status === 'Entregue' || p.status === 'Cancelado' ? '<button class="btn sec pequeno" data-status="' + p.id + '|Pendente">Reabrir</button>' : '') +
           '</div></td>';
       }
-      return '<tr><td data-label="Cliente"><strong>' + esc(p.clienteNome) + '</strong></td><td data-label="Data">' + data + '</td><td data-label="Itens">' + resumo + '</td><td data-label="Total"><strong>' + moeda(p.total) + '</strong></td><td data-label="Pagamento">' + esc(p.pagamento) + '</td><td data-label="Status">' + badgeStatus(p.status) + '</td>' + acoes + '</tr>';
+      const detalhe = (Number(p.desconto || 0) > 0 || Number(p.frete || 0) > 0)
+        ? '<span class="detalhe-total">' + (Number(p.desconto || 0) > 0 ? 'Desconto − ' + moeda(p.desconto) + ' ' : '') + (Number(p.frete || 0) > 0 ? 'Frete + ' + moeda(p.frete) : '') + '</span>' : '';
+      return '<tr><td data-label="Cliente"><strong>' + esc(p.clienteNome) + '</strong></td><td data-label="Data">' + data + '</td><td data-label="Itens">' + resumo + '</td><td data-label="Total"><strong>' + moeda(p.total) + '</strong>' + detalhe + '</td><td data-label="Pagamento">' + esc(p.pagamento) + '</td><td data-label="Status">' + badgeStatus(p.status) + '</td>' + acoes + '</tr>';
     }).join('') + '</table>';
 }
 function renderPedidos() {
@@ -169,6 +224,7 @@ function renderProdutos() {
         return '<tr><td data-label="Produto"><strong>' + esc(p.nome) + '</strong></td><td data-label="Preço">' + moeda(p.preco) + '</td>' +
           '<td data-label="Quantidade">' + p.quantidade + ' un.' + (baixo ? ' <span class="badge b-baixo">estoque baixo</span>' : '') + '</td><td data-label="Mínimo">' + p.estoqueMinimo + ' un.</td>' +
           '<td data-label="Ações" class="celula-acoes"><div class="linha acoes"><button class="btn sec pequeno" data-entrada="' + p.id + '">+ Entrada</button>' +
+          '<button class="btn sec pequeno" data-saida="' + p.id + '">− Saída</button>' +
           '<button class="btn sec pequeno" data-editar-produto="' + p.id + '">Editar</button>' +
           '<button class="btn perigo pequeno" data-excluir-produto="' + p.id + '">Excluir</button></div></td></tr>';
       }).join('') + '</table>'
@@ -327,14 +383,24 @@ function itensDoFormulario() {
     return { produtoId: produto ? produto.id : '', produtoNome: produto ? produto.nome : '', quantidade, precoUnitario: produto ? Number(produto.preco) : 0 };
   }).filter((i) => i.produtoId);
 }
+function valoresPedido() {
+  const subtotal = itensDoFormulario().reduce((s, i) => s + i.quantidade * i.precoUnitario, 0);
+  const desconto = Math.max(0, Number(($('ped-desconto') || {}).value || 0));
+  const frete = Math.max(0, Number(($('ped-frete') || {}).value || 0));
+  return { subtotal, desconto, frete, total: Math.max(0, subtotal - desconto + frete) };
+}
 function atualizarTotalPedido() {
-  const total = itensDoFormulario().reduce((s, i) => s + i.quantidade * i.precoUnitario, 0);
-  $('ped-total').textContent = moeda(total);
+  const v = valoresPedido();
+  $('ped-subtotal').textContent = moeda(v.subtotal);
+  $('ped-desconto-valor').textContent = '− ' + moeda(v.desconto);
+  $('ped-frete-valor').textContent = '+ ' + moeda(v.frete);
+  $('ped-total').textContent = moeda(v.total);
 }
 function abrirPedido() {
   if (!dados.clientes.length || !dados.produtos.length) { toast('Cadastre ao menos um cliente e um produto antes.'); return; }
   $('ped-cliente').innerHTML = dados.clientes.map((c) => '<option value="' + c.id + '">' + esc(c.nome) + '</option>').join('');
   $('ped-itens').innerHTML = ''; $('ped-itens').appendChild(linhaItem());
+  $('ped-desconto').value = 0; $('ped-frete').value = 0;
   atualizarTotalPedido(); $('dlg-pedido').showModal();
 }
 async function salvarPedido(ev) {
@@ -349,7 +415,8 @@ async function salvarPedido(ev) {
   }
   const itens = itensDoFormulario();
   if (!cliente || !itens.length) { toast('Escolha o cliente e ao menos um item.'); return; }
-  const pedido = { id: uid(), clienteId: cliente.id, clienteNome: cliente.nome, pagamento: $('ped-pagamento').value, status: $('ped-status').value, total: itens.reduce((s, i) => s + i.quantidade * i.precoUnitario, 0) };
+  const valores = valoresPedido();
+  const pedido = { id: uid(), clienteId: cliente.id, clienteNome: cliente.nome, pagamento: $('ped-pagamento').value, status: $('ped-status').value, desconto: valores.desconto, frete: valores.frete, total: valores.total };
   const ok = await executar({ acao: 'criarPedido', pedido, itens }, () => {
     dados.pedidos.push(Object.assign({ criadoEm: new Date().toISOString() }, pedido));
     itens.forEach((i) => dados.itens.push(Object.assign({ id: uid(), pedidoId: pedido.id }, i)));
@@ -388,6 +455,9 @@ document.addEventListener('DOMContentLoaded', () => {
   $('btn-novo-cliente').onclick = () => abrirCliente(null);
   $('btn-novo-produto').onclick = () => abrirProduto(null);
   $('btn-novo-pedido').onclick = abrirPedido;
+  document.querySelectorAll('#relatorio-periodos button').forEach((b) => { b.onclick = () => { periodoRelatorio = b.dataset.periodo; renderRelatorio(); }; });
+  $('ped-desconto').oninput = atualizarTotalPedido;
+  $('ped-frete').oninput = atualizarTotalPedido;
   $('btn-add-item').onclick = () => { $('ped-itens').appendChild(linhaItem()); atualizarTotalPedido(); };
   // Cancelar/Fechar: type=button + close() direto (submit com preventDefault impedia o method=dialog de fechar)
   document.querySelectorAll('[data-fechar]').forEach((b) => { b.onclick = () => $(b.dataset.fechar).close(); });
@@ -415,6 +485,20 @@ document.addEventListener('DOMContentLoaded', () => {
     if (alvo.dataset.excluirProduto && confirm('Excluir este produto?')) {
       const id = alvo.dataset.excluirProduto;
       executar({ acao: 'excluirProduto', id }, () => { dados.produtos = dados.produtos.filter((p) => p.id !== id); }, 'Produto excluído.');
+    }
+    if (alvo.dataset.saida) {
+      const produto = dados.produtos.find((p) => p.id === alvo.dataset.saida);
+      if (!produto) return;
+      const atual = Number(produto.quantidade || 0);
+      if (atual <= 0) { toast('"' + produto.nome + '" já está sem estoque.'); return; }
+      const qtd = Number(prompt('Quantas unidades saíram de "' + produto.nome + '"? (estoque atual: ' + atual + ' un.)', '1'));
+      if (!(qtd > 0)) return;
+      if (qtd > atual) { toast('Saída maior que o estoque atual (' + atual + ' un.). Nada foi alterado.'); return; }
+      const motivo = prompt('Motivo da saída (perda, uso interno, ajuste, outro):', 'ajuste');
+      if (motivo === null) return;
+      if (!confirm('Registrar saída de ' + qtd + ' un. de "' + produto.nome + '"' + (motivo.trim() ? ' — motivo: ' + motivo.trim() : '') + '?\nEstoque: ' + atual + ' → ' + (atual - qtd) + ' un.')) return;
+      const atualizado = Object.assign({}, produto, { quantidade: atual - qtd });
+      executar({ acao: 'salvarProduto', produto: atualizado }, () => { produto.quantidade = atualizado.quantidade; }, 'Saída registrada!');
     }
     if (alvo.dataset.entrada) {
       const produto = dados.produtos.find((p) => p.id === alvo.dataset.entrada);

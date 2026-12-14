@@ -8,6 +8,7 @@ Sistema completo de **clientes, pedidos e estoque** para pequenos negócios, em 
 
 ### Painel
 - Faturamento do mês, pedidos do mês, pedidos pendentes e total de clientes
+- **Relatório de vendas** por período (Hoje, Últimos 7 dias, Este mês, Mês anterior), considerando os pedidos **entregues**: faturamento, nº de pedidos, ticket médio, produtos mais vendidos (top 5) e vendas por forma de pagamento, com gráficos de barras
 - Últimos pedidos e alerta de produtos em estoque baixo
 
 ### Clientes
@@ -16,14 +17,14 @@ Sistema completo de **clientes, pedidos e estoque** para pequenos negócios, em 
 - Botão direto para o WhatsApp do cliente
 
 ### Pedidos
-- Novo pedido com vários itens, forma de pagamento e total automático
+- Novo pedido com vários itens (busca do produto pelo nome), forma de pagamento, **desconto e frete** com total recalculado ao vivo (subtotal − desconto + frete)
 - Status: Pendente → Em andamento → Entregue (ou Cancelado/Reabrir)
 - **Baixa automática no estoque ao entregar** e devolução ao reabrir/cancelar um pedido entregue
 - Filtro por status
 
 ### Estoque
 - Cadastro de produtos com preço, quantidade e estoque mínimo
-- Alerta visual de estoque baixo e botão de entrada de mercadoria
+- Alerta visual de estoque baixo, botão de **entrada** de mercadoria e botão de **saída manual** (perda, uso interno, ajuste), sem deixar o estoque negativo
 
 ### Acesso e demonstração
 - Tela de senha validada no Apps Script (a senha fica nas Propriedades do Script, nunca no código)
@@ -49,7 +50,7 @@ flowchart LR
 | --- | --- |
 | `Clientes` | ID, Nome, Telefone, Email, Endereco, Observacoes, CriadoEm |
 | `Produtos` | ID, Nome, Preco, Quantidade, EstoqueMinimo |
-| `Pedidos` | ID, ClienteId, ClienteNome, Total, Pagamento, Status, CriadoEm |
+| `Pedidos` | ID, ClienteId, ClienteNome, Total, Pagamento, Status, CriadoEm, Desconto, Frete |
 | `ItensPedido` | ID, PedidoId, ProdutoId, ProdutoNome, Quantidade, PrecoUnitario |
 
 Os nomes das abas precisam ficar exatamente assim (sem acento), pois o código procura por eles.
