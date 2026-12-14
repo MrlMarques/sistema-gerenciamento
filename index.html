@@ -156,7 +156,7 @@ a.btn{display:inline-block;text-align:center;text-decoration:none}
   <div><label>E-mail</label><input id="c-email" type="email"></div></div>
   <label>Endereço</label><input id="c-endereco">
   <label>Observações</label><textarea id="c-obs" rows="2"></textarea>
-  <div class="linha" style="margin-top:18px"><button class="btn sec" value="cancelar" formnovalidate>Cancelar</button><div class="espaco"></div><button class="btn" id="btn-salvar-cliente" value="salvar">Salvar cliente</button></div>
+  <div class="linha" style="margin-top:18px"><button type="button" class="btn sec" data-fechar="dlg-cliente">Cancelar</button><div class="espaco"></div><button class="btn" id="btn-salvar-cliente" value="salvar">Salvar cliente</button></div>
 </form></dialog>
 
 <dialog id="dlg-produto"><form method="dialog" id="form-produto">
@@ -167,7 +167,7 @@ a.btn{display:inline-block;text-align:center;text-decoration:none}
     <div><label>Quantidade em estoque</label><input id="p-qtd" type="number" step="1" min="0" value="0"></div>
     <div><label>Estoque mínimo (alerta)</label><input id="p-min" type="number" step="1" min="0" value="5"></div>
   </div>
-  <div class="linha" style="margin-top:18px"><button class="btn sec" value="cancelar" formnovalidate>Cancelar</button><div class="espaco"></div><button class="btn" id="btn-salvar-produto" value="salvar">Salvar produto</button></div>
+  <div class="linha" style="margin-top:18px"><button type="button" class="btn sec" data-fechar="dlg-produto">Cancelar</button><div class="espaco"></div><button class="btn" id="btn-salvar-produto" value="salvar">Salvar produto</button></div>
 </form></dialog>
 
 <dialog id="dlg-pedido"><form method="dialog" id="form-pedido">
@@ -180,12 +180,12 @@ a.btn{display:inline-block;text-align:center;text-decoration:none}
     <div><label>Status inicial</label><select id="ped-status"><option>Pendente</option><option>Em andamento</option><option>Entregue</option></select></div>
   </div>
   <p style="font-size:20px">Total: <strong id="ped-total">R$ 0,00</strong></p>
-  <div class="linha"><button class="btn sec" value="cancelar" formnovalidate>Cancelar</button><div class="espaco"></div><button class="btn" id="btn-salvar-pedido" value="salvar">Criar pedido</button></div>
+  <div class="linha"><button type="button" class="btn sec" data-fechar="dlg-pedido">Cancelar</button><div class="espaco"></div><button class="btn" id="btn-salvar-pedido" value="salvar">Criar pedido</button></div>
 </form></dialog>
 
 <dialog id="dlg-historico"><h2 id="hist-titulo">Histórico</h2><div id="hist-conteudo"></div>
-<form method="dialog"><div class="linha" style="margin-top:16px"><div class="espaco"></div><button class="btn sec">Fechar</button></div></form></dialog>
+<div class="linha" style="margin-top:16px"><div class="espaco"></div><button type="button" class="btn sec" data-fechar="dlg-historico">Fechar</button></div></dialog>
 
-<script src="js/app.js?v=3"></script>
+<script src="js/app.js?v=4"></script>
 </body>
 </html>

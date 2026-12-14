@@ -311,6 +311,15 @@ document.addEventListener('DOMContentLoaded', () => {
   $('btn-novo-produto').onclick = () => abrirProduto(null);
   $('btn-novo-pedido').onclick = abrirPedido;
   $('btn-add-item').onclick = () => { $('ped-itens').appendChild(linhaItem()); atualizarTotalPedido(); };
+  // Cancelar/Fechar: type=button + close() direto (submit com preventDefault impedia o method=dialog de fechar)
+  document.querySelectorAll('[data-fechar]').forEach((b) => { b.onclick = () => $(b.dataset.fechar).close(); });
+  // Fechar clicando fora do diálogo (no backdrop)
+  document.querySelectorAll('dialog').forEach((d) => {
+    d.addEventListener('click', (e) => {
+      const r = d.getBoundingClientRect();
+      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) d.close();
+    });
+  });
   $('form-cliente').addEventListener('submit', salvarCliente);
   $('form-produto').addEventListener('submit', salvarProduto);
   $('form-pedido').addEventListener('submit', salvarPedido);

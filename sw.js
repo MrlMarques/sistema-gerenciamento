@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mrl-gerenciamento-v4';
+const CACHE_NAME = 'mrl-gerenciamento-v5';
 const ARQUIVOS = ['./', 'index.html', 'js/app.js?v=3', 'manifest.json', 'icon.svg'];
 
 self.addEventListener('install', (event) => {
