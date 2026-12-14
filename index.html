@@ -30,7 +30,8 @@ th{color:var(--muted);font-size:12px;text-transform:uppercase}
 .btn.sec{background:var(--card2);color:var(--texto);border:1px solid var(--borda)}
 .btn.perigo{background:transparent;color:var(--vermelho);border:1px solid var(--vermelho)}
 .btn.pequeno{padding:7px 12px;font-size:13px;border-radius:9px}
-input,select,textarea{width:100%;background:#0d0d12;color:var(--texto);border:1px solid var(--borda);border-radius:11px;padding:11px 12px;font-size:15px}
+/* font-size >= 16px nos campos evita o zoom automático do iOS Safari ao focar */
+input,select,textarea{width:100%;background:#0d0d12;color:var(--texto);border:1px solid var(--borda);border-radius:11px;padding:11px 12px;font-size:16px}
 input:focus,select:focus,textarea:focus{outline:2px solid var(--amarelo);border-color:transparent}
 label{display:block;font-size:13px;color:var(--muted);margin:12px 0 5px;font-weight:700}
 .form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 14px}
