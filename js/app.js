@@ -249,22 +249,82 @@ async function salvarProduto(ev) {
   if (ok) $('dlg-produto').close();
 }
 
+function normalizarBusca(texto) {
+  return String(texto || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+}
 function linhaItem() {
   const div = document.createElement('div'); div.className = 'item-pedido';
-  div.innerHTML = '<select class="item-produto">' + dados.produtos.map((p) => '<option value="' + p.id + '">' + esc(p.nome) + ' — ' + moeda(p.preco) + ' (' + p.quantidade + ' un.)</option>').join('') + '</select>' +
-    '<input class="item-qtd" type="number" min="1" value="1">' +
-    '<button type="button" class="btn perigo pequeno item-remover">✕</button>';
+  div.innerHTML = '<div class="busca-produto">' +
+      '<input class="item-busca" type="search" autocomplete="off" placeholder="Buscar produto pelo nome..." aria-label="Buscar produto pelo nome">' +
+      '<div class="sugestoes-produto escondido"></div>' +
+      '<div class="item-selecionado"></div>' +
+    '</div>' +
+    '<input class="item-qtd" type="number" min="1" value="1" aria-label="Quantidade">' +
+    '<button type="button" class="btn perigo pequeno item-remover" aria-label="Remover item">✕</button>';
+
+  const busca = div.querySelector('.item-busca');
+  const sugestoes = div.querySelector('.sugestoes-produto');
+  const selecionado = div.querySelector('.item-selecionado');
+
+  function selecionarProduto(produto) {
+    div.dataset.produtoId = produto.id;
+    busca.value = produto.nome;
+    selecionado.textContent = moeda(produto.preco) + ' · ' + produto.quantidade + ' un. em estoque';
+    sugestoes.classList.add('escondido');
+    atualizarTotalPedido();
+  }
+  function limparSelecao() {
+    delete div.dataset.produtoId;
+    selecionado.textContent = '';
+    atualizarTotalPedido();
+  }
+  function mostrarSugestoes() {
+    const termo = normalizarBusca(busca.value);
+    const encontrados = dados.produtos
+      .filter((p) => !termo || normalizarBusca(p.nome).includes(termo))
+      .slice(0, 10);
+    sugestoes.innerHTML = encontrados.length
+      ? encontrados.map((p) => '<button type="button" data-produto-id="' + esc(p.id) + '">' + esc(p.nome) +
+          '<small>' + moeda(p.preco) + ' · ' + p.quantidade + ' un. em estoque</small></button>').join('')
+      : '<div class="sem-resultado">Nenhum produto encontrado com esse nome.</div>';
+    sugestoes.querySelectorAll('[data-produto-id]').forEach((botao) => {
+      // mousedown/touchstart antes do blur do campo, para o toque registrar a escolha
+      const escolher = (ev) => {
+        ev.preventDefault();
+        const produto = dados.produtos.find((p) => p.id === botao.dataset.produtoId);
+        if (produto) selecionarProduto(produto);
+      };
+      botao.addEventListener('mousedown', escolher);
+      botao.addEventListener('touchstart', escolher, { passive: false });
+    });
+    sugestoes.classList.remove('escondido');
+  }
+
+  busca.addEventListener('focus', mostrarSugestoes);
+  busca.addEventListener('input', () => {
+    const atual = dados.produtos.find((p) => p.id === div.dataset.produtoId);
+    if (!atual || normalizarBusca(busca.value) !== normalizarBusca(atual.nome)) limparSelecao();
+    mostrarSugestoes();
+  });
+  busca.addEventListener('blur', () => {
+    // Se digitou o nome exato sem tocar na sugestão, vincula mesmo assim
+    if (!div.dataset.produtoId) {
+      const exato = dados.produtos.find((p) => normalizarBusca(p.nome) === normalizarBusca(busca.value));
+      if (exato) selecionarProduto(exato);
+    }
+    setTimeout(() => sugestoes.classList.add('escondido'), 150);
+  });
+
   div.querySelector('.item-remover').onclick = () => { div.remove(); atualizarTotalPedido(); };
-  div.querySelector('.item-produto').onchange = atualizarTotalPedido;
   div.querySelector('.item-qtd').oninput = atualizarTotalPedido;
   return div;
 }
 function itensDoFormulario() {
   return [...document.querySelectorAll('.item-pedido')].map((div) => {
-    const produtoId = div.querySelector('.item-produto').value;
+    const produtoId = div.dataset.produtoId || '';
     const produto = dados.produtos.find((p) => p.id === produtoId);
     const quantidade = Math.max(1, Number(div.querySelector('.item-qtd').value || 1));
-    return { produtoId, produtoNome: produto ? produto.nome : '', quantidade, precoUnitario: produto ? Number(produto.preco) : 0 };
+    return { produtoId: produto ? produto.id : '', produtoNome: produto ? produto.nome : '', quantidade, precoUnitario: produto ? Number(produto.preco) : 0 };
   }).filter((i) => i.produtoId);
 }
 function atualizarTotalPedido() {
@@ -280,6 +340,13 @@ function abrirPedido() {
 async function salvarPedido(ev) {
   ev.preventDefault();
   const cliente = dados.clientes.find((c) => c.id === $('ped-cliente').value);
+  const linhas = [...document.querySelectorAll('.item-pedido')];
+  const linhaInvalida = linhas.find((div) => !dados.produtos.some((p) => p.id === div.dataset.produtoId));
+  if (linhaInvalida) {
+    toast('Busque e selecione um produto válido em cada item do pedido.');
+    linhaInvalida.querySelector('.item-busca').focus();
+    return;
+  }
   const itens = itensDoFormulario();
   if (!cliente || !itens.length) { toast('Escolha o cliente e ao menos um item.'); return; }
   const pedido = { id: uid(), clienteId: cliente.id, clienteNome: cliente.nome, pagamento: $('ped-pagamento').value, status: $('ped-status').value, total: itens.reduce((s, i) => s + i.quantidade * i.precoUnitario, 0) };
