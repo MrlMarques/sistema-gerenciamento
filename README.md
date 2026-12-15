@@ -49,7 +49,7 @@ Na tela de acesso, o botão **“Ver demonstração”** abre o sistema completo
 
 ### 📊 Painel e relatório de vendas
 - Indicadores do mês: faturamento, pedidos (com pendentes), clientes e produtos em estoque baixo.
-- Relatório de vendas por período — **Hoje / Últimos 7 dias / Este mês / Mês anterior**: faturamento de pedidos entregues, quantidade de pedidos, ticket médio, produtos mais vendidos (top 5) e vendas por forma de pagamento, com gráficos de barras.
+- Relatório de vendas por período — **Hoje / Últimos 7 dias / Este mês / Mês anterior**: faturamento de pedidos entregues, quantidade de pedidos e ticket médio com **comparativo percentual vs. período anterior equivalente**, **gráfico de vendas por dia** (por hora em Hoje), produtos mais vendidos (top 5) e vendas por forma de pagamento, com gráficos de barras douradas.
 - Exportação em **CSV** (vendas do período e clientes, prontos para Excel/Google Sheets) e **impressão do resumo** do período.
 - Últimos pedidos e alerta de estoque baixo logo na abertura.
 

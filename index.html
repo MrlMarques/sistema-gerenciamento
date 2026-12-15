@@ -69,6 +69,19 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
 .barra-linha .rotulo span:first-child{overflow-wrap:anywhere}
 .barra{height:10px;background:var(--card2);border-radius:999px;overflow:hidden}
 .barra>i{display:block;height:100%;background:linear-gradient(90deg,var(--amarelo),var(--dourado));border-radius:999px}
+.variacao{margin-top:7px;font-size:13px;font-weight:800;line-height:1.35}
+.variacao span{color:var(--muted);font-weight:600}
+.variacao.alta{color:#4ade80}.variacao.queda{color:#f87171}.variacao.neutra{color:var(--muted)}
+.grafico-bloco{margin-top:16px;background:var(--card2);border:1px solid var(--borda);border-radius:16px;padding:16px 14px 12px;min-width:0}
+.grafico-bloco h4{margin:0 0 12px;font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.grafico-dias{display:flex;align-items:stretch;gap:3px;height:172px;border-bottom:1px solid var(--borda);min-width:0;overflow:hidden}
+.grafico-coluna{flex:1 1 0;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:7px;background:transparent;border:0;color:var(--muted);cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent}
+.grafico-haste{display:block;width:min(28px,82%);min-height:4px;background:linear-gradient(180deg,var(--dourado),var(--amarelo));border-radius:7px 7px 2px 2px;box-shadow:0 0 14px rgba(245,166,0,.22)}
+.grafico-haste.zerada{background:#2a2a35;box-shadow:none}
+.grafico-rotulo{height:14px;font-size:10px;line-height:14px;white-space:nowrap;color:var(--muted)}
+.grafico-coluna:first-child .grafico-rotulo{transform:translateX(32%)}.grafico-coluna:last-child .grafico-rotulo{transform:translateX(-32%)}
+.grafico-detalhe{margin:10px 0 0;color:var(--muted);font-size:13px;line-height:1.45;overflow-wrap:anywhere}
+@media(max-width:640px){.grafico-dias{gap:2px;height:150px}.grafico-bloco{padding:14px 10px 10px}.grafico-rotulo{font-size:9px}.variacao{font-size:12px}}
 .resumo-valores{margin-top:14px;border-top:1px solid var(--borda);padding-top:10px;font-size:15px}
 .resumo-valores .linha{justify-content:space-between;margin-bottom:5px}
 .detalhe-total{display:block;color:var(--muted);font-size:12px;font-weight:600;margin-top:3px}
@@ -383,6 +396,6 @@ tr.destaque{animation:destaque-registro 2.4s ease both}
 <dialog id="dlg-historico"><h2 id="hist-titulo">Histórico</h2><div id="hist-conteudo"></div>
 <div class="linha" style="margin-top:16px"><div class="espaco"></div><button type="button" class="btn sec" data-fechar="dlg-historico">Fechar</button></div></dialog>
 
-<script src="js/app.js?v=11"></script>
+<script src="js/app.js?v=12"></script>
 </body>
 </html>

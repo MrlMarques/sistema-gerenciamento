@@ -246,6 +246,93 @@ function barras(itens, formatar) {
 function rotuloPeriodo(periodo) {
   return { hoje: 'Hoje', '7dias': 'Últimos 7 dias', mes: 'Este mês', 'mes-anterior': 'Mês anterior' }[periodo] || periodo;
 }
+function limitesPeriodoAnterior(periodo) {
+  const agora = new Date();
+  const inicioDia = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  if (periodo === 'hoje') {
+    // Mesmo horário decorrido de ontem, para a comparação ser justa ao longo do dia.
+    const inicio = new Date(inicioDia(agora).getTime() - 864e5);
+    return { inicio, fim: new Date(agora.getTime() - 864e5), rotulo: 'vs. ontem até este horário' };
+  }
+  if (periodo === '7dias') {
+    const inicioAtual = new Date(inicioDia(agora).getTime() - 6 * 864e5);
+    return { inicio: new Date(inicioAtual.getTime() - 7 * 864e5), fim: inicioAtual, rotulo: 'vs. 7 dias anteriores' };
+  }
+  if (periodo === 'mes-anterior') {
+    return { inicio: new Date(agora.getFullYear(), agora.getMonth() - 2, 1),
+      fim: new Date(agora.getFullYear(), agora.getMonth() - 1, 1), rotulo: 'vs. mês retrasado' };
+  }
+  // Este mês: mesmos dias já decorridos do mês anterior (limitado ao tamanho dele).
+  const ultimoDiaMesAnterior = new Date(agora.getFullYear(), agora.getMonth(), 0).getDate();
+  const diaLimite = Math.min(agora.getDate(), ultimoDiaMesAnterior);
+  return { inicio: new Date(agora.getFullYear(), agora.getMonth() - 1, 1),
+    fim: new Date(agora.getFullYear(), agora.getMonth() - 1, diaLimite + 1),
+    rotulo: 'vs. mesmos dias do mês anterior' };
+}
+function metricasEntregues(inicio, fim) {
+  const entregues = dados.pedidos.filter((p) => {
+    const d = new Date(p.criadoEm);
+    return p.status === 'Entregue' && d >= inicio && d < fim;
+  });
+  const faturamento = entregues.reduce((s, p) => s + Number(p.total || 0), 0);
+  return { entregues, faturamento, ticket: entregues.length ? faturamento / entregues.length : 0 };
+}
+function variacaoPercentual(atual, anterior) {
+  if (!anterior) return null;
+  return (atual - anterior) / anterior * 100;
+}
+function formatarVariacao(atual, anterior) {
+  const variacao = variacaoPercentual(atual, anterior);
+  if (variacao === null) return atual ? 'sem base de comparação' : 'sem vendas nos dois períodos';
+  const texto = Math.abs(variacao).toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+  if (Math.abs(variacao) < 0.05) return '0%';
+  return (variacao > 0 ? '▲ +' : '▼ −') + texto + '%';
+}
+function variacaoHtml(atual, anterior, rotulo) {
+  const variacao = variacaoPercentual(atual, anterior);
+  const classe = variacao === null || Math.abs(variacao) < 0.05 ? 'neutra' : (variacao > 0 ? 'alta' : 'queda');
+  return '<div class="variacao ' + classe + '">' + formatarVariacao(atual, anterior) +
+    ' <span>' + esc(rotulo) + '</span></div>';
+}
+function vendasPorDia(inicio, fim, entregues) {
+  const porHora = periodoRelatorio === 'hoje';
+  const colunas = [];
+  if (porHora) {
+    for (let hora = 0; hora <= new Date().getHours(); hora++) {
+      colunas.push({ rotulo: String(hora).padStart(2, '0') + 'h', detalhe: 'Hoje, ' + String(hora).padStart(2, '0') + 'h–' + String(hora + 1).padStart(2, '0') + 'h', valor: 0, pedidos: 0, mostrarRotulo: hora % (new Date().getHours() <= 8 ? 2 : 4) === 0 || hora === new Date().getHours() });
+    }
+    entregues.forEach((p) => {
+      const coluna = colunas[new Date(p.criadoEm).getHours()];
+      coluna.valor += Number(p.total || 0); coluna.pedidos++;
+    });
+  } else {
+    const fimGrafico = periodoRelatorio === 'mes' ? new Date(Math.min(fim, new Date().setHours(24, 0, 0, 0))) : fim;
+    const totalDias = Math.round((fimGrafico - inicio) / 864e5);
+    for (let i = 0; i < totalDias; i++) {
+      const dia = new Date(inicio.getTime() + i * 864e5);
+      const rotulo = String(dia.getDate()).padStart(2, '0') + '/' + String(dia.getMonth() + 1).padStart(2, '0');
+      colunas.push({ rotulo, detalhe: dia.toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' }),
+        valor: 0, pedidos: 0, mostrarRotulo: totalDias <= 7 || i === 0 || i === totalDias - 1 || (dia.getDate() % 5 === 0 && i < totalDias - 3) });
+    }
+    entregues.forEach((p) => {
+      const d = new Date(p.criadoEm);
+      const indice = Math.floor((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - inicio) / 864e5);
+      if (colunas[indice]) { colunas[indice].valor += Number(p.total || 0); colunas[indice].pedidos++; }
+    });
+  }
+  return colunas;
+}
+function graficoVendas(colunas) {
+  if (!colunas.some((c) => c.valor > 0)) return '<p class="sub">Sem vendas no período.</p>';
+  const maior = Math.max(...colunas.map((c) => c.valor));
+  const melhor = colunas.reduce((a, c) => c.valor > a.valor ? c : a, colunas[0]);
+  const detalhe = (c) => c.detalhe + ': ' + moeda(c.valor) + ' · ' + c.pedidos + (c.pedidos === 1 ? ' pedido entregue' : ' pedidos entregues');
+  return '<div class="grafico-dias" role="group" aria-label="Gráfico de faturamento entregue por ' + (periodoRelatorio === 'hoje' ? 'hora' : 'dia') + '">' +
+    colunas.map((c) => '<button type="button" class="grafico-coluna" data-detalhe="' + esc(detalhe(c)) + '" title="' + esc(detalhe(c)) + '" aria-label="' + esc(detalhe(c)) + '">' +
+      '<span class="grafico-haste' + (c.valor ? '' : ' zerada') + '" style="height:' + (c.valor ? Math.max(5, Math.round(c.valor / maior * 100)) : 2) + '%"></span>' +
+      '<span class="grafico-rotulo">' + (c.mostrarRotulo ? esc(c.rotulo) : '') + '</span></button>').join('') +
+    '</div><p class="grafico-detalhe" id="grafico-detalhe">Melhor ' + (periodoRelatorio === 'hoje' ? 'hora' : 'dia') + ': ' + esc(detalhe(melhor)) + '. Toque numa barra para ver o valor.</p>';
+}
 function dadosRelatorio() {
   const { inicio, fim } = limitesPeriodo(periodoRelatorio);
   const entregues = dados.pedidos.filter((p) => {
@@ -263,7 +350,10 @@ function dadosRelatorio() {
   });
   const porPagamento = {};
   entregues.forEach((p) => { const k = p.pagamento || 'Não informado'; porPagamento[k] = (porPagamento[k] || 0) + Number(p.total || 0); });
+  const anteriorLimites = limitesPeriodoAnterior(periodoRelatorio);
+  const anterior = metricasEntregues(anteriorLimites.inicio, anteriorLimites.fim);
   return { inicio, fim, entregues, faturamento, ticket: entregues.length ? faturamento / entregues.length : 0,
+    anterior, rotuloComparativo: anteriorLimites.rotulo, porDia: vendasPorDia(inicio, fim, entregues),
     topProdutos: Object.values(porProduto).sort((a,b)=>b.quantidade-a.quantidade||b.valor-a.valor).slice(0,5),
     pagamentos: Object.entries(porPagamento).map(([nome,valor])=>({nome,valor})).sort((a,b)=>b.valor-a.valor) };
 }
@@ -317,9 +407,9 @@ function imprimirResumo() {
   const periodo = rotuloPeriodo(periodoRelatorio) + ' · ' + rel.inicio.toLocaleDateString('pt-BR') + ' a ' + new Date(rel.fim.getTime()-864e5).toLocaleDateString('pt-BR');
   imprimirHtml(cabecalhoImpressao('Resumo de vendas', periodo) +
     '<div class="comp-totais">' +
-    '<div class="comp-linha"><span>Faturamento (entregues)</span><strong>' + moeda(rel.faturamento) + '</strong></div>' +
-    '<div class="comp-linha"><span>Pedidos entregues</span><strong>' + rel.entregues.length + '</strong></div>' +
-    '<div class="comp-linha"><span>Ticket médio</span><strong>' + moeda(rel.ticket) + '</strong></div></div>' +
+    '<div class="comp-linha"><span>Faturamento (entregues)</span><strong>' + moeda(rel.faturamento) + ' (' + formatarVariacao(rel.faturamento, rel.anterior.faturamento) + ' ' + esc(rel.rotuloComparativo) + ')</strong></div>' +
+    '<div class="comp-linha"><span>Pedidos entregues</span><strong>' + rel.entregues.length + ' (' + formatarVariacao(rel.entregues.length, rel.anterior.entregues.length) + ')</strong></div>' +
+    '<div class="comp-linha"><span>Ticket médio</span><strong>' + moeda(rel.ticket) + ' (' + formatarVariacao(rel.ticket, rel.anterior.ticket) + ')</strong></div></div>' +
     '<h2>Produtos mais vendidos</h2>' + (rel.topProdutos.length ? '<table><tr><th>Produto</th><th class="num">Qtd.</th><th class="num">Valor</th></tr>' +
       rel.topProdutos.map((i)=>'<tr><td>'+esc(i.nome)+'</td><td class="num">'+i.quantidade+'</td><td class="num">'+moeda(i.valor)+'</td></tr>').join('') + '</table>' : '<p>Sem vendas no período.</p>') +
     '<h2>Vendas por forma de pagamento</h2>' + (rel.pagamentos.length ? rel.pagamentos.map((i)=>'<div class="comp-linha"><span>'+esc(i.nome)+'</span><strong>'+moeda(i.valor)+'</strong></div>').join('') : '<p>Sem vendas no período.</p>') +
@@ -353,39 +443,22 @@ function imprimirComprovante(pedidoId) {
 
 function renderRelatorio() {
   document.querySelectorAll('#relatorio-periodos button').forEach((b) => b.classList.toggle('ativa', b.dataset.periodo === periodoRelatorio));
-  const { inicio, fim } = limitesPeriodo(periodoRelatorio);
-  const entregues = dados.pedidos.filter((p) => {
-    const d = new Date(p.criadoEm);
-    return p.status === 'Entregue' && d >= inicio && d < fim;
-  });
-  const faturamento = entregues.reduce((s, p) => s + Number(p.total || 0), 0);
-  const ticket = entregues.length ? faturamento / entregues.length : 0;
-  const idsEntregues = new Set(entregues.map((p) => p.id));
-  const porProduto = {};
-  dados.itens.filter((i) => idsEntregues.has(i.pedidoId)).forEach((i) => {
-    const chave = i.produtoNome || 'Produto';
-    porProduto[chave] = porProduto[chave] || { nome: chave, quantidade: 0, valor: 0 };
-    porProduto[chave].quantidade += Number(i.quantidade || 0);
-    porProduto[chave].valor += Number(i.quantidade || 0) * Number(i.precoUnitario || 0);
-  });
-  const topProdutos = Object.values(porProduto).sort((a, b) => b.quantidade - a.quantidade || b.valor - a.valor).slice(0, 5)
-    .map((i) => ({ nome: i.nome, valor: i.quantidade, total: i.valor }));
-  const porPagamento = {};
-  entregues.forEach((p) => {
-    const chave = p.pagamento || 'Não informado';
-    porPagamento[chave] = (porPagamento[chave] || 0) + Number(p.total || 0);
-  });
-  const pagamentos = Object.entries(porPagamento).map(([nome, valor]) => ({ nome, valor })).sort((a, b) => b.valor - a.valor);
+  const rel = dadosRelatorio();
+  const topProdutos = rel.topProdutos.map((i) => ({ nome: i.nome, valor: i.quantidade, total: i.valor }));
   $('relatorio-vendas').innerHTML =
     '<div class="grid">' +
-    '<div class="card"><h3>Faturamento (entregues)</h3><div class="valor">' + moeda(faturamento) + '</div></div>' +
-    '<div class="card"><h3>Pedidos entregues</h3><div class="valor">' + entregues.length + '</div></div>' +
-    '<div class="card"><h3>Ticket médio</h3><div class="valor">' + moeda(ticket) + '</div></div>' +
+    '<div class="card"><h3>Faturamento (entregues)</h3><div class="valor">' + moeda(rel.faturamento) + '</div>' + variacaoHtml(rel.faturamento, rel.anterior.faturamento, rel.rotuloComparativo) + '</div>' +
+    '<div class="card"><h3>Pedidos entregues</h3><div class="valor">' + rel.entregues.length + '</div>' + variacaoHtml(rel.entregues.length, rel.anterior.entregues.length, rel.rotuloComparativo) + '</div>' +
+    '<div class="card"><h3>Ticket médio</h3><div class="valor">' + moeda(rel.ticket) + '</div>' + variacaoHtml(rel.ticket, rel.anterior.ticket, rel.rotuloComparativo) + '</div>' +
     '</div>' +
+    '<div class="grafico-bloco"><h4>' + (periodoRelatorio === 'hoje' ? 'Vendas por hora' : 'Vendas por dia') + '</h4>' + graficoVendas(rel.porDia) + '</div>' +
     '<div class="relatorio-grade" style="margin-top:16px">' +
     '<div><h4>Produtos mais vendidos (top 5)</h4>' + barras(topProdutos, (i) => i.valor + ' un. · ' + moeda(i.total)) + '</div>' +
-    '<div><h4>Vendas por forma de pagamento</h4>' + barras(pagamentos, (i) => moeda(i.valor)) + '</div>' +
+    '<div><h4>Vendas por forma de pagamento</h4>' + barras(rel.pagamentos, (i) => moeda(i.valor)) + '</div>' +
     '</div>';
+  document.querySelectorAll('.grafico-coluna').forEach((botao) => {
+    botao.onclick = () => { const detalhe = $('grafico-detalhe'); if (detalhe) detalhe.textContent = botao.dataset.detalhe; };
+  });
 }
 
 function renderClientes() {
