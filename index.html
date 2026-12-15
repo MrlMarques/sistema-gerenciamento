@@ -210,7 +210,17 @@ h3 .icone{color:var(--amarelo);margin-right:4px}
   #area-impressao .comp-totais{margin-top:10px;border-top:2px solid #111;padding-top:8px}
   #area-impressao .comp-linha{display:flex;justify-content:space-between;gap:16px}
   #area-impressao .comp-total{font-size:17px;font-weight:900;margin-top:6px}
-  #area-impressao .comp-rodape{text-align:center;margin-top:18px;border-top:1px dashed #777;padding-top:10px;color:#333}
+  #area-impressao .comp-rodape{text-align:center;margin-top:18px;border-top:2px dashed #777;padding-top:10px;color:#333}
+  #area-impressao.resumo-impresso{max-width:175mm;font-size:12.5px}
+  #area-impressao.resumo-impresso h2{border-bottom:2px solid #c9a227;padding-bottom:4px;margin-top:18px;break-after:avoid}
+  #area-impressao .resumo-vazio{border:1.5px dashed #777;border-radius:8px;padding:16px;text-align:center;margin-top:16px}
+  #area-impressao .resumo-melhor{margin:6px 0 8px}
+  #area-impressao .resumo-grafico-col{width:42%}
+  #area-impressao .resumo-barra-fundo{display:block;height:10px;background:#eee;border:1px solid #ccc;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #area-impressao .resumo-barra{display:block;height:100%;background:#c9a227;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #area-impressao .resumo-melhor-linha td{background:#fff3d6;font-weight:bold;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #area-impressao .resumo-total-linha td{border-top:2px solid #111}
+  #area-impressao tr{break-inside:avoid}
 }
 
 /* Busca global */
@@ -396,6 +406,6 @@ tr.destaque{animation:destaque-registro 2.4s ease both}
 <dialog id="dlg-historico"><h2 id="hist-titulo">Histórico</h2><div id="hist-conteudo"></div>
 <div class="linha" style="margin-top:16px"><div class="espaco"></div><button type="button" class="btn sec" data-fechar="dlg-historico">Fechar</button></div></dialog>
 
-<script src="js/app.js?v=12"></script>
+<script src="js/app.js?v=13"></script>
 </body>
 </html>

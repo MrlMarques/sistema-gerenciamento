@@ -394,8 +394,10 @@ function exportarClientes() {
     }));
   toast('CSV de clientes baixado!');
 }
-function imprimirHtml(html) {
-  $('area-impressao').innerHTML = html;
+function imprimirHtml(html, classe) {
+  const area = $('area-impressao');
+  area.className = classe || '';
+  area.innerHTML = html;
   setTimeout(() => window.print(), 60);
 }
 function cabecalhoImpressao(titulo, subtitulo) {
@@ -405,15 +407,44 @@ function cabecalhoImpressao(titulo, subtitulo) {
 function imprimirResumo() {
   const rel = dadosRelatorio();
   const periodo = rotuloPeriodo(periodoRelatorio) + ' · ' + rel.inicio.toLocaleDateString('pt-BR') + ' a ' + new Date(rel.fim.getTime()-864e5).toLocaleDateString('pt-BR');
-  imprimirHtml(cabecalhoImpressao('Resumo de vendas', periodo) +
-    '<div class="comp-totais">' +
-    '<div class="comp-linha"><span>Faturamento (entregues)</span><strong>' + moeda(rel.faturamento) + ' (' + formatarVariacao(rel.faturamento, rel.anterior.faturamento) + ' ' + esc(rel.rotuloComparativo) + ')</strong></div>' +
-    '<div class="comp-linha"><span>Pedidos entregues</span><strong>' + rel.entregues.length + ' (' + formatarVariacao(rel.entregues.length, rel.anterior.entregues.length) + ')</strong></div>' +
-    '<div class="comp-linha"><span>Ticket médio</span><strong>' + moeda(rel.ticket) + ' (' + formatarVariacao(rel.ticket, rel.anterior.ticket) + ')</strong></div></div>' +
-    '<h2>Produtos mais vendidos</h2>' + (rel.topProdutos.length ? '<table><tr><th>Produto</th><th class="num">Qtd.</th><th class="num">Valor</th></tr>' +
-      rel.topProdutos.map((i)=>'<tr><td>'+esc(i.nome)+'</td><td class="num">'+i.quantidade+'</td><td class="num">'+moeda(i.valor)+'</td></tr>').join('') + '</table>' : '<p>Sem vendas no período.</p>') +
-    '<h2>Vendas por forma de pagamento</h2>' + (rel.pagamentos.length ? rel.pagamentos.map((i)=>'<div class="comp-linha"><span>'+esc(i.nome)+'</span><strong>'+moeda(i.valor)+'</strong></div>').join('') : '<p>Sem vendas no período.</p>') +
-    '<div class="comp-rodape">Sistema de Gerenciamento — MRL Marques</div>');
+  const emissao = new Date().toLocaleString('pt-BR');
+  const comparativo = (atual, anterior) => formatarVariacao(atual, anterior) + ' ' + rel.rotuloComparativo;
+  const metricas = [
+    ['Faturamento (pedidos entregues)', moeda(rel.faturamento), comparativo(rel.faturamento, rel.anterior.faturamento)],
+    ['Pedidos entregues', String(rel.entregues.length), comparativo(rel.entregues.length, rel.anterior.entregues.length)],
+    ['Ticket médio', moeda(rel.ticket), comparativo(rel.ticket, rel.anterior.ticket)]
+  ];
+  let html = cabecalhoImpressao('Resumo de vendas', periodo) +
+    '<h2>Indicadores do período</h2><table><tr><th>Indicador</th><th class="num">Valor</th><th class="num">Comparativo</th></tr>' +
+    metricas.map((m) => '<tr><td><strong>' + esc(m[0]) + '</strong></td><td class="num"><strong>' + esc(m[1]) + '</strong></td><td class="num">' + esc(m[2]) + '</td></tr>').join('') +
+    '</table>';
+  if (!rel.entregues.length) {
+    html += '<div class="resumo-vazio"><strong>Sem vendas entregues no período.</strong><br>Não há faturamento, produtos vendidos ou formas de pagamento para detalhar neste recorte.</div>';
+  } else {
+    const maior = Math.max(...rel.porDia.map((c) => c.valor), 0);
+    const melhor = rel.porDia.reduce((a, c) => c.valor > a.valor ? c : a, rel.porDia[0]);
+    const unidade = periodoRelatorio === 'hoje' ? 'hora' : 'dia';
+    html += '<h2>Vendas por ' + unidade + '</h2>' +
+      '<p class="resumo-melhor">Melhor ' + unidade + ': <strong>' + esc(melhor.detalhe) + '</strong> — ' + moeda(melhor.valor) + ' · ' + melhor.pedidos + (melhor.pedidos === 1 ? ' pedido entregue' : ' pedidos entregues') + '.</p>' +
+      '<table class="resumo-dias"><tr><th>' + (unidade === 'hora' ? 'Hora' : 'Data') + '</th><th class="resumo-grafico-col">Faturamento</th><th class="num">Pedidos</th><th class="num">Valor</th></tr>' +
+      rel.porDia.map((c) => '<tr' + (c === melhor && c.valor > 0 ? ' class="resumo-melhor-linha"' : '') + '><td>' + esc(unidade === 'hora' ? c.rotulo : c.detalhe) + (c === melhor && c.valor > 0 ? ' ★' : '') + '</td>' +
+        '<td class="resumo-grafico-col"><span class="resumo-barra-fundo"><span class="resumo-barra" style="width:' + (maior && c.valor ? Math.max(2, Math.round(c.valor / maior * 100)) : 0) + '%"></span></span></td>' +
+        '<td class="num">' + c.pedidos + '</td><td class="num">' + moeda(c.valor) + '</td></tr>').join('') +
+      '<tr class="resumo-total-linha"><td><strong>Total do período</strong></td><td></td><td class="num"><strong>' + rel.entregues.length + '</strong></td><td class="num"><strong>' + moeda(rel.faturamento) + '</strong></td></tr></table>' +
+      '<h2>Produtos mais vendidos (top 5)</h2>' +
+      (rel.topProdutos.length ? '<table><tr><th>#</th><th>Produto</th><th class="num">Quantidade</th><th class="num">Valor</th></tr>' +
+        rel.topProdutos.map((i, indice) => '<tr><td>' + (indice + 1) + '</td><td>' + esc(i.nome) + '</td><td class="num">' + i.quantidade + ' un.</td><td class="num">' + moeda(i.valor) + '</td></tr>').join('') + '</table>'
+        : '<p>Sem itens vendidos no período.</p>') +
+      '<h2>Vendas por forma de pagamento</h2>' +
+      (rel.pagamentos.length ? '<table><tr><th>Forma de pagamento</th><th class="num">Valor</th><th class="num">Participação</th></tr>' +
+        rel.pagamentos.map((i) => '<tr><td>' + esc(i.nome) + '</td><td class="num">' + moeda(i.valor) + '</td><td class="num">' +
+          (rel.faturamento ? (i.valor / rel.faturamento * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '%' : '—') + '</td></tr>').join('') +
+        '<tr class="resumo-total-linha"><td><strong>Total</strong></td><td class="num"><strong>' + moeda(rel.faturamento) + '</strong></td><td class="num"><strong>100%</strong></td></tr></table>'
+        : '<p>Sem vendas no período.</p>');
+  }
+  html += '<div class="comp-rodape">Emitido em ' + esc(emissao) + (emDemo() ? ' · Modo demonstração (dados fictícios)' : '') +
+    '<br>Relatório de pedidos entregues · Sistema de Gerenciamento — MRL Marques</div>';
+  imprimirHtml(html, 'resumo-impresso');
 }
 function imprimirComprovante(pedidoId) {
   const p = dados.pedidos.find((x) => x.id === pedidoId);
